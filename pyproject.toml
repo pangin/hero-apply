@@ -23,6 +23,7 @@ select = [
 ]
 ignore = [
     "RUF001", "RUF002", "RUF003",  # 한글 문장에 쓰는 가운뎃점·말줄임표를 헷갈리는 문자로 오탐한다
+    "RUF012",  # Django는 Meta와 admin 옵션을 클래스 속성 목록으로 적는 것이 관례다
 ]
 
 [tool.ruff.lint.per-file-ignores]
