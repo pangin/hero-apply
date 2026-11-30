@@ -112,6 +112,13 @@
   animation: btn-spin 0.7s linear infinite;
 }
 
+/* 바탕이 흰 버튼에서는 회전 표시를 브랜드 색으로 그린다. 흰색으로 두면 보이지 않는다. */
+.btn--secondary[aria-busy="true"]::after,
+.btn--ghost[aria-busy="true"]::after {
+  border-color: var(--color-primary);
+  border-inline-end-color: transparent;
+}
+
 @keyframes btn-spin {
   to {
     transform: rotate(360deg);
