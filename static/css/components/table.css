@@ -43,6 +43,11 @@
   gap: var(--space-2);
 }
 
+/* 자리가 모자라도 버튼이 좁아져 글자가 세로로 끊기지 않게 한다. 모자라면 다음 줄로 넘어간다. */
+.table__actions > * {
+  flex: none;
+}
+
 /* 60rem(960px)보다 좁으면 표를 가로로 밀어서 보는 대신 행을 세로로 쌓는다. */
 @media (max-width: 59.99rem) {
   .table--stack thead {
@@ -66,6 +71,8 @@
     display: grid;
     grid-template-columns: 5.5rem minmax(0, 1fr);
     gap: var(--space-3);
+    /* 뱃지처럼 작은 내용이 칸 너비만큼 늘어나지 않게 한다. */
+    justify-items: start;
     padding: var(--space-1) 0;
     border: 0;
   }
