@@ -43,6 +43,8 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "apps.web",
+    "apps.courses",
+    "apps.applications",
 ]
 
 MIDDLEWARE = [
@@ -104,6 +106,10 @@ STORAGES = {
     # 파일 이름에 내용 해시를 붙여 브라우저 캐시를 길게 잡아도 배포 후 새 파일이 바로 반영된다.
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
+
+# 운영자가 올린 파일(교육 대표 이미지)을 두는 곳. 운영에서는 S3 같은 외부 저장소로 바꾼다.
+MEDIA_URL = "media/"
+MEDIA_ROOT = BASE_DIR / "media"
 
 if not DEBUG:
     # 운영에서는 로드밸런서가 HTTPS를 받아 앱에는 HTTP로 넘긴다.

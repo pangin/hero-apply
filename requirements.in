@@ -7,3 +7,5 @@ django-environ
 psycopg[binary]
 whitenoise
 gunicorn
+# 교육 대표 이미지(ImageField)가 올린 파일이 실제 이미지인지 확인하는 데 쓴다.
+Pillow

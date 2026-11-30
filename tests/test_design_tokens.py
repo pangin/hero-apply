@@ -5,6 +5,7 @@ import re
 import pytest
 from django.conf import settings
 
+from apps.applications.models import ApplicationStatus
 from apps.web import design_tokens
 
 CSS_DIR = settings.BASE_DIR / "static" / "css"
@@ -88,3 +89,14 @@ def test_stylesheet_has_no_hardcoded_colors(path):
 def test_style_files_are_discovered():
     # 폴더 구조가 바뀌어 검사 대상이 0개가 되면 위 검사들이 조용히 통과해 버린다.
     assert len(STYLE_FILES) >= 10
+
+
+@pytest.mark.parametrize("status", ApplicationStatus.values)
+def test_every_application_status_has_a_badge_style(tokens, status):
+    # 상태를 새로 추가하고 뱃지 색을 빠뜨리면 그 상태만 회색으로 보인다.
+    name = status.lower()
+    badge_css = read_css(CSS_DIR / "components" / "badge.css")
+
+    assert f"color-status-{name}-bg" in tokens
+    assert f"color-status-{name}-text" in tokens
+    assert f".badge--{name}" in badge_css
