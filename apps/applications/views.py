@@ -1,12 +1,17 @@
+from django.db.models import Count
 from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework import viewsets
+from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
+from rest_framework import serializers, viewsets
+from rest_framework.decorators import action
 from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework.permissions import AllowAny, BasePermission, IsAdminUser
+from rest_framework.request import Request
+from rest_framework.response import Response
 from rest_framework.serializers import BaseSerializer
 from rest_framework.throttling import AnonRateThrottle, BaseThrottle
 
 from apps.applications.filters import ApplicationFilter
-from apps.applications.models import Application
+from apps.applications.models import Application, ApplicationStatus
 from apps.applications.serializers import ApplicationCreateSerializer, ApplicationSerializer
 
 
@@ -49,3 +54,29 @@ class ApplicationViewSet(viewsets.ModelViewSet):
         if self.action == "create":
             return ApplicationCreateSerializer
         return ApplicationSerializer
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("search", str, description="이름이나 이메일에 들어 있는 글자")
+        ],
+        responses=inline_serializer(
+            name="ApplicationStatusCounts",
+            fields={status: serializers.IntegerField() for status in ApplicationStatus.values},
+        ),
+    )
+    # 검색어만 적용한다. 상태로 거르면 고른 상태 하나의 건수만 남기 때문이다.
+    @action(detail=False, url_path="status-counts", filter_backends=[SearchFilter])
+    def status_counts(self, request: Request) -> Response:
+        """상태별 신청 건수. 관리자 화면이 상태 탭 옆에 보여 준다.
+
+        검색어가 있으면 그 결과 안에서 센다. 목록 API는 지금 고른 상태의 건수만 알려 주므로,
+        탭마다 몇 건인지 보여 주려면 따로 세어야 한다.
+        """
+        counted = dict(
+            self.filter_queryset(self.get_queryset())
+            # 기본 정렬이 묶는 기준에 끼어들지 않게 지운다.
+            .order_by()
+            .values_list("status")
+            .annotate(Count("id"))
+        )
+        return Response({status: counted.get(status, 0) for status in ApplicationStatus.values})

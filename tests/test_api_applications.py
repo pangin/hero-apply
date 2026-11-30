@@ -8,12 +8,17 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.applications.models import Application, ApplicationStatus
-from apps.applications.validation_messages import DUPLICATE_APPLICATION
+from apps.applications.validation_messages import (
+    CONTACT_DATE_REQUIRED,
+    DUPLICATE_APPLICATION,
+    NAME_REQUIRED,
+)
 from apps.applications.views import ApplicationCreateThrottle
 
 pytestmark = pytest.mark.django_db
 
 LIST_URL = reverse("application-list")
+COUNTS_URL = reverse("application-status-counts")
 
 
 def detail_url(application):
@@ -246,6 +251,14 @@ class TestAccess:
 
         assert client.get(LIST_URL).status_code == 403
 
+    def test_only_staff_can_read_the_counts(self, api_client, django_user_model, course):
+        member = django_user_model.objects.create_user(username="member", password="only-for-tests")
+        member_client = APIClient()
+        member_client.force_login(member)
+
+        assert api_client.get(COUNTS_URL).status_code == 403
+        assert member_client.get(COUNTS_URL).status_code == 403
+
     def test_change_from_another_site_without_csrf_token_is_rejected(
         self, django_user_model, make_application
     ):
@@ -394,6 +407,37 @@ class TestManage:
         assert response.status_code == 400
         assert "status" in response.json()
 
+    def test_operator_is_told_what_to_fix_in_the_same_words_as_applicants(
+        self, staff_client, make_application
+    ):
+        # 관리 화면은 이 문장을 그대로 칸 아래에 보여 준다.
+        application = make_application()
+
+        response = staff_client.patch(
+            detail_url(application), {"name": "", "contact_date": ""}, format="json"
+        )
+
+        assert response.status_code == 400
+        assert response.json() == {
+            "name": [NAME_REQUIRED],
+            "contact_date": [CONTACT_DATE_REQUIRED],
+        }
+
+    def test_operator_can_keep_a_contact_date_that_has_passed(self, staff_client, make_application):
+        # 지난 날짜를 막는 것은 접수할 때의 규칙이다. 예전 신청에 메모를 남길 때 걸리면 안 된다.
+        yesterday = timezone.localdate() - timedelta(days=1)
+        application = make_application(contact_date=yesterday)
+
+        response = staff_client.patch(
+            detail_url(application),
+            {"contact_date": str(yesterday), "admin_memo": "통화 완료"},
+            format="json",
+        )
+
+        assert response.status_code == 200
+        application.refresh_from_db()
+        assert application.admin_memo == "통화 완료"
+
     def test_reopening_a_completed_application_that_collides_is_rejected(
         self, staff_client, make_application
     ):
@@ -421,3 +465,48 @@ class TestManage:
 
         assert response.status_code == 204
         assert not Application.objects.filter(pk=application.pk).exists()
+
+
+class TestStatusCounts:
+    """관리 화면의 상태 탭 옆에 보여 주는 건수."""
+
+    def test_counts_every_status_including_those_without_applications(
+        self, staff_client, make_application
+    ):
+        make_application(email="first@example.com")
+        make_application(email="second@example.com")
+        make_application(email="done@example.com", status=ApplicationStatus.COMPLETED)
+
+        response = staff_client.get(COUNTS_URL)
+
+        assert response.status_code == 200
+        assert response.json() == {"RECEIVED": 2, "REVIEWING": 0, "COMPLETED": 1}
+
+    def test_counts_within_the_search_result(self, staff_client, make_application):
+        make_application(name="김하늘", email="haneul@example.com")
+        make_application(
+            name="이도윤", email="doyun@example.com", status=ApplicationStatus.REVIEWING
+        )
+
+        body = staff_client.get(COUNTS_URL, {"search": "doyun"}).json()
+
+        assert body == {"RECEIVED": 0, "REVIEWING": 1, "COMPLETED": 0}
+
+    def test_chosen_status_does_not_hide_the_other_counts(self, staff_client, make_application):
+        # 탭 하나를 골라 둔 채로도 나머지 탭의 건수가 보여야 한다.
+        make_application(email="open@example.com")
+        make_application(email="done@example.com", status=ApplicationStatus.COMPLETED)
+
+        body = staff_client.get(COUNTS_URL, {"status": "RECEIVED"}).json()
+
+        assert body == {"RECEIVED": 1, "REVIEWING": 0, "COMPLETED": 1}
+
+    def test_counting_takes_one_query_however_many_applications(
+        self, staff_client, make_application, django_assert_max_num_queries
+    ):
+        for number in range(5):
+            make_application(email=f"applicant{number}@example.com")
+
+        # 세션, 사용자, 건수
+        with django_assert_max_num_queries(3):
+            staff_client.get(COUNTS_URL)
