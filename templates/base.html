@@ -6,6 +6,7 @@
   <title>{% block title %}교육 신청{% endblock %} | 히어로스쿨 교육 신청</title>
   <meta name="description" content="{% block description %}히어로스쿨 교육 프로그램을 살펴보고 신청할 수 있습니다.{% endblock %}">
   {% block robots %}{% endblock %}
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
 
   {# 글꼴을 못 불러와도 tokens.css의 글꼴 목록에 따라 시스템 한글 글꼴로 보인다. #}
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -31,8 +32,13 @@
 
   <header class="site-header">
     <div class="container site-header__inner">
-      <a class="site-header__brand" href="/">히어로스쿨 교육 신청</a>
-      {% block nav %}{% endblock %}
+      <a class="site-header__brand" href="{% url 'home' %}">히어로스쿨 교육 신청</a>
+      {% block nav %}
+        <nav class="site-nav" aria-label="주요 메뉴">
+          <a class="site-nav__link" href="{% url 'home' %}"{% if request.resolver_match.url_name == 'home' %} aria-current="page"{% endif %}>교육 소개</a>
+          <a class="btn btn--primary btn--sm" href="{% url 'apply' %}">신청하기</a>
+        </nav>
+      {% endblock %}
     </div>
   </header>
 

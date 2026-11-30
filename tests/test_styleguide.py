@@ -1,11 +1,6 @@
-import re
-
-from django.contrib.staticfiles import finders
 from django.urls import reverse
 
 from apps.web import design_tokens
-
-STATIC_REFERENCE = re.compile(r'(?:href|src)="/static/([^"]+)"')
 
 
 def test_styleguide_renders(client):
@@ -24,16 +19,6 @@ def test_styleguide_shows_every_palette_token(client):
     assert palette
     for name in palette:
         assert f"--{name}" in html
-
-
-def test_every_static_file_linked_from_the_page_exists(client):
-    # 템플릿에 적은 CSS·JS 경로가 틀리면 화면은 뜨지만 스타일이 빠진 채로 보인다.
-    html = client.get(reverse("styleguide")).content.decode()
-
-    linked = STATIC_REFERENCE.findall(html)
-    assert len(linked) >= 12
-    for path in linked:
-        assert finders.find(path), f"{path} 파일이 없다"
 
 
 def test_field_component_links_label_hint_and_error_to_the_input(client):

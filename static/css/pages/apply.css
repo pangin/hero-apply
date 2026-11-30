@@ -1,0 +1,45 @@
+/* 교육 신청 페이지에서만 쓰는 스타일. */
+
+/* 개인정보 수집·이용 안내 */
+.notice {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.notice__list {
+  padding-inline-start: var(--space-5);
+}
+
+/* 주소 검색 화면이 열리는 자리. 검색 화면이 이 높이에 맞춰 그려진다. */
+.address-layer {
+  height: 25rem;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+/* 접수 완료 화면의 요약 */
+.summary {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.summary > div {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.summary dt {
+  color: var(--color-text-muted);
+}
+
+.summary dd {
+  font-weight: var(--font-weight-medium);
+}

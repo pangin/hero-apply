@@ -1,0 +1,86 @@
+/* 교육 소개 페이지에서만 쓰는 스타일: 첫 화면, 교육 정보, 마지막 신청 안내. */
+
+/* ---------- 첫 화면 ---------- */
+
+.hero {
+  padding-block: var(--space-10);
+  background: var(--color-primary-subtle);
+}
+
+/* 좁은 화면에서는 글이 먼저, 그 아래에 이미지가 온다. 신청 버튼이 스크롤 없이 보이게 하기 위해서다. */
+.hero__inner {
+  display: grid;
+  gap: var(--space-8);
+  align-items: center;
+}
+
+.hero__title {
+  font-size: var(--font-size-3xl);
+}
+
+.hero__tagline {
+  font-size: var(--font-size-lg);
+}
+
+.hero__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-8);
+}
+
+.hero__facts dt {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary-text);
+}
+
+.hero__facts dd {
+  font-weight: var(--font-weight-medium);
+}
+
+.hero__image {
+  width: 100%;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+@media (min-width: 60rem) {
+  .hero {
+    padding-block: var(--space-16);
+  }
+
+  .hero__inner {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-12);
+  }
+
+  .hero__title {
+    font-size: var(--font-size-4xl);
+  }
+}
+
+/* ---------- 마지막 신청 안내 ---------- */
+
+.cta-band {
+  background: var(--color-primary);
+  color: var(--color-text-on-primary);
+}
+
+.cta-band__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+
+/* 보라 배경 위에서는 버튼 색을 뒤집는다. */
+.cta-band__button {
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+
+.cta-band__button:hover {
+  background: var(--color-primary-subtle);
+  color: var(--color-primary-hover);
+}
