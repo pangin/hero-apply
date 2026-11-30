@@ -1,0 +1,57 @@
+/*
+ * 타임라인. 커리큘럼처럼 순서가 있는 항목을 세로로 보여 준다.
+ * 번호는 CSS로 세지 않고 데이터에 있는 교시 번호를 timeline__marker 안에 직접 쓴다.
+ *
+ *   <ol class="timeline" role="list">
+ *     <li class="timeline__item">
+ *       <span class="timeline__marker">1</span>
+ *       <div class="timeline__content">…</div>
+ *     </li>
+ *   </ol>
+ *
+ * role="list"는 목록 기호를 지우면 Safari의 화면 낭독기가 목록으로 읽지 않는 문제를 막는다.
+ */
+.timeline {
+  display: grid;
+  gap: var(--space-6);
+  padding: 0;
+  list-style: none;
+}
+
+.timeline__item {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--control-height) minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+/* 번호 사이를 잇는 세로선. 마지막 항목에는 그리지 않는다. */
+.timeline__item:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  inset-block: var(--control-height) calc(-1 * var(--space-6));
+  inset-inline-start: calc(var(--control-height) / 2 - 1px);
+  width: 2px;
+  background: var(--color-primary-border);
+}
+
+.timeline__marker {
+  display: grid;
+  place-items: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  border-radius: 50%;
+  background: var(--color-primary-subtle);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary-text);
+}
+
+.timeline__content {
+  display: grid;
+  gap: var(--space-1);
+  padding-block-start: var(--space-2);
+}
+
+.timeline__title {
+  font-size: var(--font-size-lg);
+}

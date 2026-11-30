@@ -1,0 +1,28 @@
+/*
+ * 알림. 요청 결과나 안내를 본문 안에 보여 준다.
+ * 종류: alert--info, alert--success, alert--error
+ * 스크립트로 내용을 바꾸는 알림에는 role="status"(성공·안내)나 role="alert"(오류)를 붙여
+ * 화면 낭독기가 바뀐 내용을 읽게 한다.
+ */
+.alert {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-info-bg);
+  color: var(--color-info-text);
+}
+
+.alert__title {
+  font-weight: var(--font-weight-bold);
+}
+
+.alert--success {
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+
+.alert--error {
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+}

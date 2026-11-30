@@ -1,0 +1,16 @@
+/*
+ * 페이지 이동. 이전·다음 버튼과 "2 / 5쪽" 같은 현재 위치로 이루어진다.
+ * 버튼 모양은 btn btn--secondary btn--sm을 그대로 쓴다.
+ */
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.pagination__status {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}

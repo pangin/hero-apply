@@ -1,0 +1,78 @@
+/*
+ * 표. 넓은 화면에서는 일반 표이고, table--stack을 붙이면 좁은 화면에서 행마다 카드처럼 쌓인다.
+ * 쌓였을 때 각 칸의 제목은 <td data-label="이름">에서 가져온다.
+ */
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.table th,
+.table td {
+  padding: var(--space-3) var(--space-4);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.table th {
+  background: var(--color-bg-subtle);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.table td {
+  border-block-start: 1px solid var(--color-border);
+}
+
+.table tbody tr:hover {
+  background: var(--color-bg-subtle);
+}
+
+.table__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* 60rem(960px)보다 좁으면 표를 가로로 밀어서 보는 대신 행을 세로로 쌓는다. */
+@media (max-width: 59.99rem) {
+  .table--stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .table--stack tr {
+    display: block;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .table--stack tr + tr {
+    border-block-start: 1px solid var(--color-border);
+  }
+
+  .table--stack td {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    gap: var(--space-3);
+    padding: var(--space-1) 0;
+    border: 0;
+  }
+
+  .table--stack td::before {
+    content: attr(data-label);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-muted);
+  }
+}

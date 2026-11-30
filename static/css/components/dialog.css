@@ -1,0 +1,42 @@
+/*
+ * 대화상자. 브라우저 기본 <dialog>를 쓴다.
+ * showModal()로 열면 포커스가 대화상자 안에 갇히고 Esc로 닫히는 동작을 브라우저가 처리해 준다.
+ */
+.dialog {
+  width: min(100% - 2 * var(--space-4), 32rem);
+  max-height: calc(100dvh - 2 * var(--space-4));
+  /* 화면 가운데에 둔다. 부모가 .stack이어도 그 간격 규칙에 밀려 위로 붙지 않게 직접 적는다. */
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-lg);
+}
+
+.dialog::backdrop {
+  background: var(--color-backdrop);
+}
+
+.dialog__header,
+.dialog__body,
+.dialog__footer {
+  padding: var(--space-5) var(--space-6);
+}
+
+.dialog__header {
+  border-block-end: 1px solid var(--color-border);
+}
+
+.dialog__title {
+  font-size: var(--font-size-lg);
+}
+
+.dialog__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  border-block-start: 1px solid var(--color-border);
+}
