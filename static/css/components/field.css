@@ -73,6 +73,14 @@ textarea.input {
   resize: vertical;
 }
 
+/* 표 안처럼 촘촘한 곳에 쓴다. 높이를 줄이고 내용만큼만 자리를 차지한다. */
+/* 글자 크기는 줄이지 않는다. 16px보다 작으면 iOS Safari가 포커스할 때 화면을 확대한다. */
+.input--sm {
+  width: auto;
+  min-height: var(--control-height-sm);
+  padding-block: var(--space-1);
+}
+
 /* 브라우저마다 다른 select 화살표를 지우고 같은 모양으로 그린다. */
 /* 배경 이미지 안에서는 CSS 변수를 쓸 수 없어서 화살표 색(%23495057)만 값으로 적었다. */
 select.input {
