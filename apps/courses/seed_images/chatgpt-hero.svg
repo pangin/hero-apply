@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675">
+  <!-- 챗GPT 히어로 대표 이미지. 직접 그린 그림이며 chatgpt-hero.webp의 원본이다. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8f1fa"/>
+      <stop offset="1" stop-color="#ddbbe5"/>
+    </linearGradient>
+    <linearGradient id="bubble" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8a389b"/>
+      <stop offset="1" stop-color="#5f1a69"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg)"/>
+  <circle cx="1010" cy="120" r="210" fill="#ffffff" fill-opacity="0.45"/>
+  <circle cx="170" cy="590" r="170" fill="#ffffff" fill-opacity="0.4"/>
+
+  <!-- 질문 말풍선 -->
+  <g transform="translate(150 120)">
+    <path d="M40 0 H470 a40 40 0 0 1 40 40 V190 a40 40 0 0 1 -40 40 H130 L60 290 V230 H40 a40 40 0 0 1 -40 -40 V40 a40 40 0 0 1 40 -40z" fill="#ffffff"/>
+    <rect x="56" y="58" width="330" height="22" rx="11" fill="#ddbbe5"/>
+    <rect x="56" y="104" width="400" height="22" rx="11" fill="#eeddf2"/>
+    <rect x="56" y="150" width="240" height="22" rx="11" fill="#eeddf2"/>
+  </g>
+
+  <!-- 답변 말풍선 -->
+  <g transform="translate(520 330)">
+    <path d="M40 0 H500 a40 40 0 0 1 40 40 V200 a40 40 0 0 1 -40 40 H480 V300 L410 240 H40 a40 40 0 0 1 -40 -40 V40 a40 40 0 0 1 40 -40z" fill="url(#bubble)"/>
+    <circle cx="180" cy="120" r="24" fill="#ffffff"/>
+    <circle cx="270" cy="120" r="24" fill="#ffffff" fill-opacity="0.8"/>
+    <circle cx="360" cy="120" r="24" fill="#ffffff" fill-opacity="0.6"/>
+  </g>
+
+  <!-- 반짝임 -->
+  <path d="M960 190 l14 38 38 14 -38 14 -14 38 -14 -38 -38 -14 38 -14z" fill="#ffd43b"/>
+  <path d="M420 470 l9 25 25 9 -25 9 -9 25 -9 -25 -25 -9 25 -9z" fill="#8a389b"/>
+  <path d="M96 90 l6 17 17 6 -17 6 -6 17 -6 -17 -17 -6 17 -6z" fill="#8a389b" fill-opacity="0.7"/>
+</svg>
