@@ -1,0 +1,3 @@
+{% extends "mail/base.txt" %}
+{% block lead %}신청하신 {{ course.title }} 교육의 연락 가능 날짜가 다가와 미리 알려 드립니다.{% endblock %}
+{% block closing %}이 날짜에 담당자가 이메일로 연락드릴 예정입니다.{% endblock %}

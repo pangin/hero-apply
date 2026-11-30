@@ -1,0 +1,78 @@
+<!doctype html>
+{% comment %}
+메일의 HTML 본문. 화면의 디자인 시스템과 같은 모양(브랜드 색, 요약 상자, 상태 뱃지, 단계 표시)을 쓴다.
+
+메일 프로그램은 화면과 사정이 달라서 만드는 방법이 다르다.
+  - 외부 스타일시트와 CSS 변수를 지원하지 않는 경우가 많다. 그래서 스타일을 태그마다 직접 적고,
+    색은 services/mail.py가 디자인 토큰에서 읽어 넘겨준 값(theme)을 쓴다. 이 파일에 색을 직접
+    적지 않는다. 적으면 tests/test_mail.py가 실패한다.
+  - CSS 배치(flex, grid)를 지원하는 정도가 제각각이라 배치에는 표를 쓴다.
+  - 글자 크기와 간격은 디자인 토큰의 눈금(4px 단위, 14·16·18·28px)을 px로 옮겨 적었다.
+{% endcomment %}
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>히어로스쿨 교육 신청</title>
+</head>
+<body style="margin:0; padding:0; background:{{ theme.page }};">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{{ theme.page }};">
+    <tr>
+      <td align="center" style="padding:32px 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px; margin:0 auto; background:{{ theme.surface }}; border:1px solid {{ theme.border }}; border-radius:16px; overflow:hidden; font-family:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif; font-size:16px; line-height:1.65; color:{{ theme.text }}; text-align:left; word-break:keep-all;">
+          {# 브랜드 띠: 화면의 주요 버튼과 같은 색 조합 #}
+          <tr>
+            <td style="padding:20px 32px; background:{{ theme.primary }}; font-size:18px; font-weight:700; color:{{ theme.on_primary }};">히어로스쿨 교육 신청</td>
+          </tr>
+
+          <tr>
+            <td style="padding:32px 32px 8px;">
+              <p style="margin:0 0 8px; font-size:14px; font-weight:700; color:{{ theme.primary }};">{% block eyebrow %}{% endblock %}</p>
+              <h1 style="margin:0 0 16px; font-size:28px; line-height:1.3; font-weight:700;">{% block heading %}{% endblock %}</h1>
+              <p style="margin:0;">{% block lead %}{% endblock %}</p>
+            </td>
+          </tr>
+
+          {% block highlight %}{% endblock %}
+
+          {# 신청 요약: 화면의 접수 완료 요약과 같은 모양 #}
+          <tr>
+            <td style="padding:16px 32px 8px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid {{ theme.border }}; border-radius:8px;">
+                <tr>
+                  <td style="padding:16px 20px 6px; width:112px; font-size:14px; color:{{ theme.muted }};">접수 번호</td>
+                  <td style="padding:16px 20px 6px; font-weight:700;">{{ application.pk }}</td>
+                </tr>
+                <tr>
+                  <td style="padding:6px 20px; font-size:14px; color:{{ theme.muted }};">교육</td>
+                  <td style="padding:6px 20px; font-weight:700;">{{ course.title }}</td>
+                </tr>
+                <tr>
+                  <td style="padding:6px 20px; font-size:14px; color:{{ theme.muted }};">연락 가능 날짜</td>
+                  <td style="padding:6px 20px; font-weight:700;">{{ contact_day }}</td>
+                </tr>
+                <tr>
+                  <td style="padding:6px 20px 16px; font-size:14px; color:{{ theme.muted }};">처리 상태</td>
+                  <td style="padding:6px 20px 16px;">
+                    {# 상태 뱃지: 화면의 뱃지와 같은 색. 색만으로 구분하지 않도록 상태 이름을 함께 쓴다. #}
+                    <span style="display:inline-block; padding:2px 12px; border-radius:999px; background:{{ theme.status_bg }}; font-size:14px; font-weight:700; line-height:1.5; color:{{ theme.status_text }};">&#9679;&nbsp;{{ application.get_status_display }}</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          {% block details %}{% endblock %}
+
+          <tr>
+            <td style="padding:20px 32px; background:{{ theme.page }}; border-top:1px solid {{ theme.border }}; font-size:13px; line-height:1.6; color:{{ theme.muted }};">
+              이 메일은 발신 전용입니다.<br>
+              어썸스쿨 사전 과제로 만든 데모에서 보낸 메일이며, 히어로스쿨이 운영하는 실제 서비스가 아닙니다.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

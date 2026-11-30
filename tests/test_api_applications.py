@@ -221,6 +221,21 @@ class TestApply:
         assert codes == [201, 201, 429]
         assert Application.objects.count() == 2
 
+    def test_application_is_accepted_when_the_request_counter_is_unavailable(
+        self, api_client, course, monkeypatch, caplog
+    ):
+        # 횟수는 캐시(운영에서는 Redis)에 센다. 캐시가 죽었다고 신청까지 막으면 안 된다.
+        class UnavailableCache:
+            def get(self, *args, **kwargs):
+                raise ConnectionError("캐시에 연결할 수 없다")
+
+        monkeypatch.setattr(ApplicationCreateThrottle, "cache", UnavailableCache())
+
+        response = api_client.post(LIST_URL, payload(), format="json")
+
+        assert response.status_code == 201
+        assert "제한 없이 받았습니다" in caplog.text
+
 
 class TestAccess:
     """신청 목록에는 개인정보가 있다. 운영자가 아니면 볼 수도 고칠 수도 없다."""

@@ -7,6 +7,7 @@ from rest_framework.test import APIClient
 
 from apps.applications.models import Application
 from apps.courses.models import Course
+from config import celery_app
 
 
 @pytest.fixture(autouse=True)
@@ -78,9 +79,23 @@ def make_application(course):
 
 
 @pytest.fixture(autouse=True)
-def _clear_cache():
-    """요청 횟수 제한은 캐시에 기록된다. 앞선 테스트의 기록을 이어받지 않게 비운다."""
+def _no_external_services(settings):
+    """테스트는 Redis 없이 돈다.
+
+    개발용 컨테이너에는 Redis 주소가 들어 있다. 그대로 두면 테스트가 실제 대기열에 작업을 넣고
+    실제 캐시를 비우게 되므로, 캐시는 프로세스 안의 것으로 바꾸고 작업은 그 자리에서 실행한다.
+    메일은 Django가 테스트 중에는 보내지 않고 mail.outbox에 모은다.
+    """
+    settings.CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+    # 요청 횟수 제한은 캐시에 기록된다. 앞선 테스트의 기록을 이어받지 않게 비운다.
     cache.clear()
+
+    before = (celery_app.conf.task_always_eager, celery_app.conf.task_eager_propagates)
+    celery_app.conf.task_always_eager = True
+    # 작업 안에서 난 오류가 묻히지 않고 테스트를 실패시키게 한다.
+    celery_app.conf.task_eager_propagates = True
+    yield
+    celery_app.conf.task_always_eager, celery_app.conf.task_eager_propagates = before
 
 
 @pytest.fixture

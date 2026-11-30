@@ -1,3 +1,6 @@
+import logging
+
+from django.db import transaction
 from django.db.models import Count
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
@@ -13,6 +16,9 @@ from rest_framework.throttling import AnonRateThrottle, BaseThrottle
 from apps.applications.filters import ApplicationFilter
 from apps.applications.models import Application, ApplicationStatus
 from apps.applications.serializers import ApplicationCreateSerializer, ApplicationSerializer
+from apps.applications.tasks import enqueue_application_received_mail
+
+logger = logging.getLogger(__name__)
 
 
 class ApplicationCreateThrottle(AnonRateThrottle):
@@ -23,6 +29,15 @@ class ApplicationCreateThrottle(AnonRateThrottle):
     """
 
     scope = "application_create"
+
+    def allow_request(self, request: Request, view: object) -> bool:
+        try:
+            return super().allow_request(request, view)
+        except Exception:
+            # 횟수는 캐시(운영에서는 Redis)에 센다. 캐시에 문제가 생겼을 때 요청을 막으면
+            # 신청을 한 건도 받지 못한다. 제한이 잠시 풀리는 쪽을 택하고 기록을 남긴다.
+            logger.exception("신청 횟수 제한을 확인하지 못해 이번 요청은 제한 없이 받았습니다.")
+            return True
 
 
 class ApplicationViewSet(viewsets.ModelViewSet):
@@ -54,6 +69,12 @@ class ApplicationViewSet(viewsets.ModelViewSet):
         if self.action == "create":
             return ApplicationCreateSerializer
         return ApplicationSerializer
+
+    def perform_create(self, serializer: BaseSerializer) -> None:
+        application = serializer.save()
+        # 접수 확인 메일은 저장이 DB에 확정된 뒤에 대기열에 넣는다. 저장이 되돌려졌는데 메일만
+        # 나가는 일도, 작업이 아직 확정되지 않은 신청을 찾지 못하는 일도 생기지 않는다.
+        transaction.on_commit(lambda: enqueue_application_received_mail(application.pk))
 
     @extend_schema(
         parameters=[
