@@ -159,10 +159,11 @@ textarea {
 }
 
 /* 칸 수를 정하지 않는 격자. 한 칸이 280px보다 좁아지면 줄을 바꾼다. */
+/* auto-fill이라 항목이 하나뿐이어도 한 칸 너비를 유지한다(가로로 끝까지 늘어나지 않는다). */
 .grid {
   display: grid;
   gap: var(--space-6);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
 }
 
 .section {
