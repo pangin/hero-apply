@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "apps.web",
 ]
 
 MIDDLEWARE = [
@@ -62,7 +63,9 @@ WSGI_APPLICATION = "config.wsgi.application"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        # 화면 템플릿은 앱마다 흩어 두지 않고 한 폴더에 모은다.
+        # 공통 레이아웃과 컴포넌트를 모든 화면이 함께 쓰기 때문이다.
+        "DIRS": [BASE_DIR / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -92,6 +95,9 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
+# 직접 작성한 CSS·JS·이미지가 있는 곳
+STATICFILES_DIRS = [BASE_DIR / "static"]
+# collectstatic이 위 파일과 admin의 정적 파일을 모아 두는 곳. 운영에서는 여기서 내보낸다.
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
