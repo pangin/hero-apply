@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# 환경 변수와 비밀 값. 예시는 .env.example에 둔다.
+.env
+credentials/
+
+# Django가 만들어 내는 파일
+staticfiles/
+media/
+
+# 편집기·도구
+.idea/
+.vscode/
+.claude/
+.DS_Store

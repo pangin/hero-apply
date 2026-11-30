@@ -1,0 +1,5 @@
+# Windows에서 작업해도 저장소와 컨테이너 안의 줄바꿈은 LF로 통일한다.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
