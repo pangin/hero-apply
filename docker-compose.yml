@@ -50,6 +50,10 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+      # 처음 실행할 때는 DB 파일을 새로 만드느라 오래 걸릴 수 있다. 디스크가 느린 PC에서는
+      # 몇 분이 걸리기도 해서, 그동안의 실패는 세지 않는다. 준비되면 바로 다음 단계로 넘어가므로
+      # 빠른 PC에서는 기다리는 시간이 늘지 않는다.
+      start_period: 300s
 
   redis:
     image: redis:8-alpine
@@ -89,7 +93,8 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 20s
+      # 처음 실행할 때는 서버가 뜨기 전에 마이그레이션과 예시 데이터 준비를 먼저 한다.
+      start_period: 180s
 
   worker:
     <<: *app
