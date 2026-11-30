@@ -42,6 +42,9 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "rest_framework",
+    "django_filters",
+    "drf_spectacular",
     "apps.web",
     "apps.courses",
     "apps.applications",
@@ -105,6 +108,27 @@ STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     # 파일 이름에 내용 해시를 붙여 브라우저 캐시를 길게 잡아도 배포 후 새 파일이 바로 반영된다.
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
+
+REST_FRAMEWORK = {
+    # 관리자는 Django 로그인 세션으로 인증한다. 화면과 API가 같은 로그인을 쓴다.
+    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
+    # 따로 열어 주지 않은 API는 staff만 쓸 수 있다. 권한 설정을 빠뜨려도 닫힌 쪽으로 틀린다.
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAdminUser"],
+    # JSON만 주고받는다. 다른 사이트의 HTML 폼은 JSON을 보낼 수 없으므로,
+    # 방문자의 브라우저를 빌려 대신 신청을 넣는 폼 요청이 막힌다.
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 20,
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "교육 신청 API",
+    "DESCRIPTION": "교육 정보를 조회하고, 신청을 접수하고 관리하는 API입니다.",
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
 }
 
 # 운영자가 올린 파일(교육 대표 이미지)을 두는 곳. 운영에서는 S3 같은 외부 저장소로 바꾼다.

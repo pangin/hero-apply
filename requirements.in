@@ -9,3 +9,7 @@ whitenoise
 gunicorn
 # 교육 대표 이미지(ImageField)가 올린 파일이 실제 이미지인지 확인하는 데 쓴다.
 Pillow
+# API. 목록 필터는 django-filter, API 문서(OpenAPI)는 drf-spectacular가 만든다.
+djangorestframework
+django-filter
+drf-spectacular
