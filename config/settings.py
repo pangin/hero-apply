@@ -200,6 +200,16 @@ CELERY_BEAT_SCHEDULE = {
     },
 }
 
+# Google 스프레드시트로 내보내기(선택 기능). 아래 두 값이 모두 있어야 켜진다.
+# 준비하는 방법은 docs/google-sheets-setup.md에 있다.
+# 내보낼 스프레드시트의 ID. 주소 https://docs.google.com/spreadsheets/d/<ID>/edit 의 <ID> 부분이다.
+GOOGLE_SHEETS_SPREADSHEET_ID = env("GOOGLE_SHEETS_SPREADSHEET_ID", default="")
+# 서비스 계정 키(JSON) 파일의 위치. 상대 경로는 프로젝트 폴더를 기준으로 읽는다.
+# 이 파일은 비밀번호와 같다. credentials/ 폴더는 Git과 Docker 이미지에 들어가지 않게 해 두었다.
+GOOGLE_SERVICE_ACCOUNT_FILE = env("GOOGLE_SERVICE_ACCOUNT_FILE", default="")
+if GOOGLE_SERVICE_ACCOUNT_FILE:
+    GOOGLE_SERVICE_ACCOUNT_FILE = str(BASE_DIR / GOOGLE_SERVICE_ACCOUNT_FILE)
+
 if not DEBUG:
     # 운영에서는 로드밸런서가 HTTPS를 받아 앱에는 HTTP로 넘긴다.
     # 이 헤더를 보고 원래 요청이 HTTPS였는지 판단한다.

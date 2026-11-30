@@ -99,3 +99,23 @@ def test_mail_server_address_is_read_from_one_variable():
     )
 
     assert values == "django.core.mail.backends.smtp.EmailBackend mail.invalid 2525"
+
+
+def test_key_file_given_as_a_relative_path_is_read_from_the_project_folder():
+    key_file = read_setting_in_new_process(
+        "settings.GOOGLE_SERVICE_ACCOUNT_FILE",
+        GOOGLE_SERVICE_ACCOUNT_FILE="credentials/google-service-account.json",
+    )
+
+    expected = settings.BASE_DIR / "credentials" / "google-service-account.json"
+    assert key_file == str(expected)
+
+
+def test_sheets_export_is_off_unless_configured():
+    values = read_setting_in_new_process(
+        "repr(settings.GOOGLE_SHEETS_SPREADSHEET_ID), repr(settings.GOOGLE_SERVICE_ACCOUNT_FILE)",
+        GOOGLE_SHEETS_SPREADSHEET_ID="",
+        GOOGLE_SERVICE_ACCOUNT_FILE="",
+    )
+
+    assert values == "'' ''"

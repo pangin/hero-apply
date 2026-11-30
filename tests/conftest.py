@@ -80,13 +80,16 @@ def make_application(course):
 
 @pytest.fixture(autouse=True)
 def _no_external_services(settings):
-    """테스트는 Redis 없이 돈다.
+    """테스트는 Redis도 Google도 쓰지 않는다.
 
     개발용 컨테이너에는 Redis 주소가 들어 있다. 그대로 두면 테스트가 실제 대기열에 작업을 넣고
     실제 캐시를 비우게 되므로, 캐시는 프로세스 안의 것으로 바꾸고 작업은 그 자리에서 실행한다.
     메일은 Django가 테스트 중에는 보내지 않고 mail.outbox에 모은다.
     """
     settings.CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+    # 개발자의 .env에 실제 스프레드시트가 설정돼 있어도 테스트가 거기에 쓰지 않게 한다.
+    settings.GOOGLE_SHEETS_SPREADSHEET_ID = ""
+    settings.GOOGLE_SERVICE_ACCOUNT_FILE = ""
     # 요청 횟수 제한은 캐시에 기록된다. 앞선 테스트의 기록을 이어받지 않게 비운다.
     cache.clear()
 

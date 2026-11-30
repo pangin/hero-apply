@@ -27,6 +27,7 @@
 <div class="container section stack stack--lg" id="manage"
      data-list-url="{% url 'application-list' %}"
      data-counts-url="{% url 'application-status-counts' %}"
+     data-export-url="{% url 'application-export' %}"
      data-page-size="{{ page_size }}">
   <header class="stack stack--sm">
     <p class="eyebrow">관리자</p>
@@ -45,7 +46,9 @@
 
   <div class="stack">
     {# 처리 결과를 알리는 자리. 스크립트가 문장을 넣고 hidden을 뺀다. #}
-    <div class="alert alert--success" id="manage-notice" role="status" hidden></div>
+    <div class="alert alert--success" id="manage-notice" role="status" hidden>
+      <p><span id="manage-notice-text"></span> <a id="manage-notice-link" target="_blank" rel="noopener" hidden></a></p>
+    </div>
     <div class="alert alert--error" id="manage-error" role="alert" hidden></div>
 
     <div class="tabs" id="status-tabs" role="group" aria-label="처리 상태로 거르기">
@@ -67,7 +70,11 @@
           <button class="btn btn--secondary" type="submit">검색</button>
         </div>
       </form>
-      <p class="text-sm text-muted" id="list-summary" aria-live="polite" tabindex="-1"></p>
+      <div class="cluster">
+        <p class="text-sm text-muted" id="list-summary" aria-live="polite" tabindex="-1"></p>
+        {# 지금 보고 있는 조건과 상관없이 모든 신청을 내보낸다. 설정이 없으면 눌렀을 때 그 사실을 알려 준다. #}
+        <button class="btn btn--secondary" type="button" id="export-button">시트로 내보내기</button>
+      </div>
     </div>
 
     <div class="table-wrap" id="list-region" aria-busy="true">
