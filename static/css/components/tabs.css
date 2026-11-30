@@ -1,0 +1,47 @@
+/*
+ * 탭. 관리자 화면에서 신청 상태별로 목록을 거를 때 쓴다.
+ * 선택된 탭은 aria-current="true" 또는 aria-selected="true"로 표시하고, 스타일도 그 속성을 본다.
+ * 탭이 화면보다 길어지면 줄을 바꾸지 않고 가로로 민다.
+ */
+.tabs {
+  display: flex;
+  gap: var(--space-1);
+  overflow-x: auto;
+  border-block-end: 1px solid var(--color-border);
+}
+
+.tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-block-end: 2px solid transparent;
+  background: transparent;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--color-text);
+}
+
+.tab[aria-current="true"],
+.tab[aria-selected="true"] {
+  border-block-end-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+/* 탭 옆에 붙는 건수 */
+.tab__count {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-muted);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}

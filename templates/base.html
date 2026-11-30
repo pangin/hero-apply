@@ -1,0 +1,51 @@
+{% load static %}<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}교육 신청{% endblock %} | 히어로스쿨 교육 신청</title>
+  <meta name="description" content="{% block description %}히어로스쿨 교육 프로그램을 살펴보고 신청할 수 있습니다.{% endblock %}">
+  {% block robots %}{% endblock %}
+
+  {# 글꼴을 못 불러와도 tokens.css의 글꼴 목록에 따라 시스템 한글 글꼴로 보인다. #}
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+
+  {# 토큰 → 기본 스타일 → 컴포넌트 순서로 불러온다. 빌드 도구가 없어서 파일을 합치지 않는다. #}
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components/button.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components/field.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components/badge.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components/card.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components/table.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components/tabs.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components/dialog.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components/alert.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components/pagination.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components/timeline.css' %}">
+  {% block styles %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="site-header__brand" href="/">히어로스쿨 교육 신청</a>
+      {% block nav %}{% endblock %}
+    </div>
+  </header>
+
+  <main id="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>어썸스쿨 사전 과제로 만든 데모입니다. 히어로스쿨이 운영하는 실제 서비스가 아닙니다.</p>
+    </div>
+  </footer>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>
