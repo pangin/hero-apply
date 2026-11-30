@@ -1,0 +1,9 @@
+/*
+ * Django admin에 덧붙이는 스타일. admin의 기본 모양은 그대로 두고 필요한 것만 고친다.
+ */
+
+/* 목록이 좁아지면 한글 이름이 한 글자씩 세로로 끊긴다. 이름과 상태는 한 줄로 유지한다. */
+#result_list .field-name,
+#result_list .field-status_badge {
+  white-space: nowrap;
+}
