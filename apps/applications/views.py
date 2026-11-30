@@ -3,7 +3,12 @@ import logging
 from django.db import transaction
 from django.db.models import Count
 from django_filters.rest_framework import DjangoFilterBackend
-from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
+from drf_spectacular.utils import (
+    OpenApiParameter,
+    OpenApiResponse,
+    extend_schema,
+    inline_serializer,
+)
 from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.filters import OrderingFilter, SearchFilter
@@ -16,6 +21,7 @@ from rest_framework.throttling import AnonRateThrottle, BaseThrottle
 from apps.applications.filters import ApplicationFilter
 from apps.applications.models import Application, ApplicationStatus
 from apps.applications.serializers import ApplicationCreateSerializer, ApplicationSerializer
+from apps.applications.services import sheets
 from apps.applications.tasks import enqueue_application_received_mail
 
 logger = logging.getLogger(__name__)
@@ -101,3 +107,39 @@ class ApplicationViewSet(viewsets.ModelViewSet):
             .annotate(Count("id"))
         )
         return Response({status: counted.get(status, 0) for status in ApplicationStatus.values})
+
+    @extend_schema(
+        request=None,
+        responses={
+            200: inline_serializer(
+                name="ApplicationExportResult",
+                fields={"count": serializers.IntegerField(), "url": serializers.URLField()},
+            ),
+            502: OpenApiResponse(
+                description="Google 스프레드시트에 쓰지 못했다. detail에 이유가 있다."
+            ),
+            503: OpenApiResponse(description="내보내기가 설정되어 있지 않다."),
+        },
+    )
+    @action(detail=False, methods=["post"], url_path="export")
+    def export(self, request: Request) -> Response:
+        """모든 신청을 Google 스프레드시트로 내보낸다. 시트의 내용을 지금의 DB 내용으로 바꿔 쓴다.
+
+        목록을 거르는 조건과 상관없이 전체를 내보낸다. 일부만 내보내면 시트에 남아 있는 것이
+        전부인지 알 수 없게 된다.
+        """
+        try:
+            result = sheets.export_applications()
+        except sheets.SheetsNotConfiguredError:
+            return Response(
+                {
+                    "detail": "Google 스프레드시트 내보내기가 설정되어 있지 않습니다. "
+                    "설정 방법은 docs/google-sheets-setup.md에 있습니다."
+                },
+                # 503: 서버가 이 기능을 쓸 준비가 되어 있지 않다.
+                status=503,
+            )
+        except sheets.SheetsExportError as error:
+            # 502: 우리 서버는 정상인데, 그 뒤의 Google이 요청을 처리하지 못했다.
+            return Response({"detail": str(error)}, status=502)
+        return Response({"count": result.count, "url": result.url})

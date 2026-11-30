@@ -7,9 +7,12 @@
 const root = document.getElementById("manage");
 const listUrl = root.dataset.listUrl;
 const countsUrl = root.dataset.countsUrl;
+const exportUrl = root.dataset.exportUrl;
 const pageSize = Number(root.dataset.pageSize);
 
 const notice = document.getElementById("manage-notice");
+const noticeText = document.getElementById("manage-notice-text");
+const noticeLink = document.getElementById("manage-notice-link");
 const errorBox = document.getElementById("manage-error");
 const tabs = document.getElementById("status-tabs");
 const searchForm = document.getElementById("search-form");
@@ -28,6 +31,7 @@ const editError = document.getElementById("edit-error");
 const saveButton = document.getElementById("edit-save");
 const deleteDialog = document.getElementById("delete-dialog");
 const deleteButton = document.getElementById("delete-confirm");
+const exportButton = document.getElementById("export-button");
 
 // 지금 보고 있는 조건
 const view = { status: "", search: "", page: 1 };
@@ -96,9 +100,15 @@ function explain(error, fallback) {
 
 // ---------- 처리 결과 알림 ----------
 
-function showNotice(text) {
+// 알림 끝에 링크를 붙일 수 있다({ text, href }). 내보낸 시트를 바로 열 때 쓴다.
+function showNotice(text, link = null) {
   errorBox.hidden = true;
-  notice.textContent = text;
+  noticeText.textContent = text;
+  noticeLink.hidden = link === null;
+  if (link) {
+    noticeLink.textContent = link.text;
+    noticeLink.href = link.href;
+  }
   notice.hidden = false;
 }
 
@@ -445,6 +455,30 @@ async function confirmDelete() {
   summary.focus();
 }
 
+// ---------- 내보내기 ----------
+
+async function exportToSheet() {
+  if (exportButton.getAttribute("aria-busy") === "true") {
+    return;
+  }
+  clearMessages();
+  exportButton.setAttribute("aria-busy", "true");
+  try {
+    const result = await api(exportUrl, { method: "POST" });
+    showNotice(`신청 ${result.count}건을 스프레드시트로 내보냈습니다.`, {
+      text: "시트 열기",
+      href: result.url,
+    });
+  } catch (error) {
+    // 설정이 없거나(503) Google이 거절한 경우(502)에는 서버가 이유를 문장으로 알려 준다.
+    const reason =
+      error instanceof ApiError && [502, 503].includes(error.status) && error.body?.detail;
+    showError(reason || explain(error, "내보내지 못했습니다. 잠시 후 다시 시도해 주세요."));
+  } finally {
+    exportButton.setAttribute("aria-busy", "false");
+  }
+}
+
 // ---------- 연결 ----------
 
 tabs.addEventListener("click", (event) => {
@@ -496,6 +530,7 @@ rows.addEventListener("click", (event) => {
   }
 });
 
+exportButton.addEventListener("click", exportToSheet);
 editForm.addEventListener("submit", saveEdit);
 deleteButton.addEventListener("click", confirmDelete);
 
