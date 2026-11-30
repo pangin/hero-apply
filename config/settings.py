@@ -7,6 +7,7 @@
 from pathlib import Path
 
 import environ
+from celery.schedules import crontab
 from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -142,6 +143,62 @@ SPECTACULAR_SETTINGS = {
 # 운영자가 올린 파일(교육 대표 이미지)을 두는 곳. 운영에서는 S3 같은 외부 저장소로 바꾼다.
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# 메일. 주소 하나로 받는다. 예: smtp://사용자:비밀번호@호스트:587 (TLS는 smtp+tls://)
+# 값이 없으면 보내지 않고 터미널에 찍기만 한다. 설정을 빠뜨린 채로 실제 메일이 나가는 일은 없다.
+# 변수가 없을 때뿐 아니라 빈 값으로 들어 있을 때도 같은 기본 동작을 한다.
+EMAIL_URL = env("EMAIL_URL", default="") or "consolemail://"
+# 주소에서 읽어 낸 EMAIL_BACKEND, EMAIL_HOST, EMAIL_PORT 등을 그대로 설정값으로 올린다.
+vars().update(environ.Env.email_url_config(EMAIL_URL))
+DEFAULT_FROM_EMAIL = env(
+    "DEFAULT_FROM_EMAIL", default="히어로스쿨 교육 신청 <no-reply@example.com>"
+)
+# 메일 서버가 응답하지 않을 때 작업이 끝없이 붙잡혀 있지 않게 한다(초).
+EMAIL_TIMEOUT = 10
+
+# Redis. 작업 대기열(Celery)과 요청 횟수 제한의 캐시가 함께 쓴다. 예: redis://호스트:6379/0
+REDIS_URL = env("REDIS_URL", default="")
+# Redis가 응답하지 않을 때 기다리는 시간(초). 정해 두지 않으면 신청 접수 요청이 Redis를
+# 기다리느라 한없이 붙잡힌다. 이 시간이 지나면 Redis 없이 접수를 마친다(views.py, tasks.py).
+REDIS_TIMEOUT = 1
+if REDIS_URL:
+    # 요청 횟수를 모든 웹 프로세스가 같은 곳에 센다.
+    # 프로세스마다 따로 세면 워커 수만큼 실제 한도가 늘어난다.
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": REDIS_URL,
+            "OPTIONS": {
+                "socket_connect_timeout": REDIS_TIMEOUT,
+                "socket_timeout": REDIS_TIMEOUT,
+            },
+        }
+    }
+
+# Celery. 메일을 요청 처리와 분리해 보내고(worker), 정해진 시각에 안내 메일을 보낸다(beat).
+CELERY_BROKER_URL = REDIS_URL or "memory://"
+# 대기열에 연결하고 작업을 넣을 때도 같은 시간만 기다린다.
+CELERY_BROKER_CONNECTION_TIMEOUT = REDIS_TIMEOUT
+CELERY_BROKER_TRANSPORT_OPTIONS = {
+    "socket_connect_timeout": REDIS_TIMEOUT,
+    "socket_timeout": REDIS_TIMEOUT,
+}
+# 작업을 넣지 못했을 때 다시 시도하지 않는다. 다시 시도하는 동안 신청자가 기다리게 되므로,
+# 접수 확인 메일 한 통을 놓치는 쪽을 택했다. 넣지 못한 것은 기록에 남는다(tasks.py).
+CELERY_TASK_PUBLISH_RETRY = False
+# 작업의 결과값을 쓰는 곳이 없으므로 저장하지 않는다.
+CELERY_TASK_IGNORE_RESULT = True
+# "매일 09:00"을 한국 시간으로 해석한다.
+CELERY_TIMEZONE = TIME_ZONE
+# 대기열(Redis)이 없으면 작업을 그 자리에서 바로 실행한다. 테스트와 CI가 이 방식으로 돈다.
+CELERY_TASK_ALWAYS_EAGER = not REDIS_URL
+CELERY_BEAT_SCHEDULE = {
+    "send-contact-reminders": {
+        "task": "apps.applications.tasks.send_contact_reminders",
+        # 매일 오전 9시. 하루를 빠뜨려도 다음 날 실행이 이어서 보낸다(services/reminders.py).
+        "schedule": crontab(hour=9, minute=0),
+    },
+}
 
 if not DEBUG:
     # 운영에서는 로드밸런서가 HTTPS를 받아 앱에는 HTTP로 넘긴다.

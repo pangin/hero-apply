@@ -1,0 +1,11 @@
+{% extends "mail/base.html" %}
+
+{% block heading %}신청이 접수되었습니다{% endblock %}
+
+{% block lead %}
+        <p style="margin:0 0 16px;">{{ application.name }} 님, <strong>{{ course.title }}</strong> 교육 신청이 접수되었습니다.</p>
+{% endblock %}
+
+{% block closing %}
+        <p style="margin:16px 0 0;">남겨 주신 연락 가능 날짜에 맞춰 안내해 드리겠습니다.</p>
+{% endblock %}
