@@ -7,7 +7,8 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from apps.applications.models import DUPLICATE_APPLICATION_MESSAGE, Application, ApplicationStatus
+from apps.applications.models import Application, ApplicationStatus
+from apps.applications.validation_messages import DUPLICATE_APPLICATION
 from apps.applications.views import ApplicationCreateThrottle
 
 pytestmark = pytest.mark.django_db
@@ -88,6 +89,37 @@ class TestApply:
         assert field in response.json()
         assert not Application.objects.exists()
 
+    def test_empty_form_gets_a_plain_instruction_for_each_field(self, api_client, course):
+        # 화면이 빈 폼을 그대로 보냈을 때다. 신청자가 읽는 문장이므로 무엇을 하면 되는지 알려 준다.
+        empty = {
+            "course": "",
+            "name": "",
+            "email": "",
+            "postal_code": "",
+            "address": "",
+            "address_detail": "",
+            "contact_date": "",
+            "privacy_agreed": False,
+        }
+
+        response = api_client.post(LIST_URL, empty, format="json")
+
+        assert response.status_code == 400
+        assert response.json() == {
+            "course": ["교육을 선택해 주세요."],
+            "name": ["이름을 입력해 주세요."],
+            "email": ["이메일을 입력해 주세요."],
+            "postal_code": ["우편번호를 입력해 주세요."],
+            "address": ["주소를 입력해 주세요."],
+            "contact_date": ["연락 가능 날짜를 선택해 주세요."],
+            "privacy_agreed": ["개인정보 수집·이용에 동의해야 신청할 수 있습니다."],
+        }
+
+    def test_malformed_email_is_explained(self, api_client, course):
+        response = api_client.post(LIST_URL, payload(email="haneul@"), format="json")
+
+        assert response.json() == {"email": ["이메일 주소 형식이 올바르지 않습니다."]}
+
     def test_address_detail_is_optional(self, api_client, course):
         without_detail = payload()
         del without_detail["address_detail"]
@@ -151,7 +183,7 @@ class TestApply:
         response = api_client.post(LIST_URL, payload(email="HANEUL@example.com"), format="json")
 
         assert response.status_code == 400
-        assert response.json() == {"email": [DUPLICATE_APPLICATION_MESSAGE]}
+        assert response.json() == {"email": [DUPLICATE_APPLICATION]}
         assert Application.objects.count() == 1
 
     def test_reapplying_after_completion_is_accepted(self, api_client, make_application):
@@ -371,7 +403,7 @@ class TestManage:
         response = staff_client.patch(detail_url(completed), {"status": "REVIEWING"}, format="json")
 
         assert response.status_code == 400
-        assert response.json() == {"non_field_errors": [DUPLICATE_APPLICATION_MESSAGE]}
+        assert response.json() == {"non_field_errors": [DUPLICATE_APPLICATION]}
         completed.refresh_from_db()
         assert completed.status == ApplicationStatus.COMPLETED
 

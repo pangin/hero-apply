@@ -5,8 +5,10 @@ from typing import Any
 from django.core.validators import RegexValidator
 from django.db import models
 
-# 중복 신청을 막았을 때 신청자와 운영자에게 보여 주는 문장. DB 제약, API, admin이 함께 쓴다.
-DUPLICATE_APPLICATION_MESSAGE = "이 교육에는 이미 접수되어 처리 중인 신청이 있습니다."
+from apps.applications import validation_messages
+
+# 우편번호 형식. 신청 화면의 입력 칸도 이 값을 받아서 같은 형식으로 검사한다.
+POSTAL_CODE_PATTERN = r"\d{5}"
 
 
 class ApplicationStatus(models.TextChoices):
@@ -42,7 +44,9 @@ class Application(models.Model):
     postal_code = models.CharField(
         "우편번호",
         max_length=5,
-        validators=[RegexValidator(r"^\d{5}$", "우편번호는 숫자 5자리입니다.")],
+        validators=[
+            RegexValidator(f"^{POSTAL_CODE_PATTERN}$", validation_messages.POSTAL_CODE_INVALID)
+        ],
     )
     # 검색으로 채우는 주소와 직접 적는 상세 주소를 나눠 둔다.
     # 지역별로 모아 보거나 우편을 보낼 때 쓴다.
@@ -73,7 +77,7 @@ class Application(models.Model):
                 fields=["course", "email"],
                 condition=~models.Q(status=ApplicationStatus.COMPLETED),
                 name="uniq_active_application_per_course_email",
-                violation_error_message=DUPLICATE_APPLICATION_MESSAGE,
+                violation_error_message=validation_messages.DUPLICATE_APPLICATION,
             ),
         ]
         indexes = [

@@ -11,12 +11,18 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework import serializers
 
-from apps.applications.models import (
-    DUPLICATE_APPLICATION_MESSAGE,
-    Application,
-    ApplicationStatus,
-)
+from apps.applications import validation_messages
+from apps.applications.models import Application, ApplicationStatus
 from apps.courses.models import Course
+
+
+def missing_value_messages(message: str) -> dict[str, str]:
+    """값을 보내지 않았거나 비워 보냈을 때 보여 줄 문장.
+
+    기본 문장("이 필드는 blank일 수 없습니다.")은 신청자가 읽기에 어색해서, 칸마다 무엇을
+    해야 하는지를 알려 주는 문장으로 바꾼다. 빠진 경우, 빈 문자열, null을 같은 문장으로 답한다.
+    """
+    return {"required": message, "blank": message, "null": message}
 
 
 class ApplicationCreateSerializer(serializers.ModelSerializer):
@@ -24,10 +30,18 @@ class ApplicationCreateSerializer(serializers.ModelSerializer):
 
     # 공개된 교육에만 신청할 수 있다.
     course = serializers.SlugRelatedField(
-        slug_field="slug", queryset=Course.objects.filter(is_published=True)
+        slug_field="slug",
+        queryset=Course.objects.filter(is_published=True),
+        error_messages={
+            **missing_value_messages(validation_messages.COURSE_REQUIRED),
+            "does_not_exist": validation_messages.COURSE_UNAVAILABLE,
+        },
     )
     # 동의 여부는 받기만 하고, 저장할 때는 동의한 시각으로 남긴다.
-    privacy_agreed = serializers.BooleanField(write_only=True)
+    privacy_agreed = serializers.BooleanField(
+        write_only=True,
+        error_messages=missing_value_messages(validation_messages.AGREEMENT_REQUIRED),
+    )
 
     class Meta:
         model = Application
@@ -45,6 +59,28 @@ class ApplicationCreateSerializer(serializers.ModelSerializer):
             "created_at",
         ]
         read_only_fields = ["id", "status", "created_at"]
+        extra_kwargs = {
+            "name": {"error_messages": missing_value_messages(validation_messages.NAME_REQUIRED)},
+            "email": {
+                "error_messages": {
+                    **missing_value_messages(validation_messages.EMAIL_REQUIRED),
+                    "invalid": validation_messages.EMAIL_INVALID,
+                }
+            },
+            "postal_code": {
+                "error_messages": missing_value_messages(validation_messages.POSTAL_CODE_REQUIRED)
+            },
+            "address": {
+                "error_messages": missing_value_messages(validation_messages.ADDRESS_REQUIRED)
+            },
+            "contact_date": {
+                "error_messages": {
+                    **missing_value_messages(validation_messages.CONTACT_DATE_REQUIRED),
+                    # 날짜로 읽을 수 없는 값(빈 문자열 포함)도 "선택해 주세요"로 안내한다.
+                    "invalid": validation_messages.CONTACT_DATE_REQUIRED,
+                }
+            },
+        }
         # 중복 검사는 아래 validate()에서 직접 한다. 어느 칸의 문제인지와 문장을 정하기 위해서다.
         validators = []
 
@@ -54,12 +90,12 @@ class ApplicationCreateSerializer(serializers.ModelSerializer):
     def validate_contact_date(self, value: date) -> date:
         # "오늘"은 서버 시각이 아니라 한국 날짜 기준이다(TIME_ZONE).
         if value < timezone.localdate():
-            raise serializers.ValidationError("연락 가능 날짜는 오늘이거나 그 이후여야 합니다.")
+            raise serializers.ValidationError(validation_messages.CONTACT_DATE_IN_PAST)
         return value
 
     def validate_privacy_agreed(self, value: bool) -> bool:
         if not value:
-            raise serializers.ValidationError("개인정보 수집·이용에 동의해야 신청할 수 있습니다.")
+            raise serializers.ValidationError(validation_messages.AGREEMENT_REQUIRED)
         return value
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
@@ -71,7 +107,9 @@ class ApplicationCreateSerializer(serializers.ModelSerializer):
             .exists()
         )
         if already_applied:
-            raise serializers.ValidationError({"email": [DUPLICATE_APPLICATION_MESSAGE]})
+            raise serializers.ValidationError(
+                {"email": [validation_messages.DUPLICATE_APPLICATION]}
+            )
         return attrs
 
     def create(self, validated_data: dict[str, Any]) -> Application:
@@ -82,7 +120,9 @@ class ApplicationCreateSerializer(serializers.ModelSerializer):
             with transaction.atomic():
                 return super().create(validated_data)
         except IntegrityError as error:
-            raise serializers.ValidationError({"email": [DUPLICATE_APPLICATION_MESSAGE]}) from error
+            raise serializers.ValidationError(
+                {"email": [validation_messages.DUPLICATE_APPLICATION]}
+            ) from error
 
 
 class ApplicationSerializer(serializers.ModelSerializer):
@@ -128,5 +168,5 @@ class ApplicationSerializer(serializers.ModelSerializer):
         except IntegrityError as error:
             # 완료된 신청을 되돌리거나 이메일·교육을 바꿔서, 처리 중인 다른 신청과 겹친 경우다.
             raise serializers.ValidationError(
-                {"non_field_errors": [DUPLICATE_APPLICATION_MESSAGE]}
+                {"non_field_errors": [validation_messages.DUPLICATE_APPLICATION]}
             ) from error
