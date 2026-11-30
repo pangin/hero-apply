@@ -6,7 +6,8 @@
 
 - 접수 번호: {{ application.pk }}
 - 교육: {{ course.title }}
-- 연락 가능 날짜: {{ application.contact_date|date:"Y년 n월 j일" }}
+- 연락 가능 날짜: {{ contact_day }}
+- 처리 상태: {{ application.get_status_display }}
 
 {% block closing %}{% endblock %}
 

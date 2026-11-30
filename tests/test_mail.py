@@ -5,7 +5,7 @@
 
 import re
 import threading
-from datetime import timedelta
+from datetime import date, timedelta
 from io import StringIO
 
 import pytest
@@ -356,21 +356,61 @@ class TestCommand:
             self.run()
 
 
-def test_mail_templates_use_only_colors_from_the_design_tokens():
-    # 메일은 CSS 변수를 쓸 수 없어 색을 직접 적는다. 화면과 다른 색이 섞이지 않게 값으로 대조한다.
-    token_colors = {
-        value.lower()
-        for value in design_tokens.load_tokens().values()
-        if design_tokens.is_hex_color(value)
-    }
-    templates = sorted((settings.BASE_DIR / "templates" / "mail").glob("*.html"))
-    assert templates
+def hex_colors(text):
+    return {color.lower() for color in HEX_COLOR.findall(text)}
 
-    used = {
-        color.lower()
-        for template in templates
-        for color in HEX_COLOR.findall(template.read_text(encoding="utf-8"))
-    }
 
-    assert used
-    assert used <= token_colors
+class TestMailLooksLikeTheScreens:
+    """메일의 HTML 본문은 화면과 같은 디자인 토큰에서 색을 가져온다."""
+
+    @pytest.fixture
+    def tokens(self):
+        return design_tokens.load_tokens()
+
+    def test_templates_carry_no_colors_of_their_own(self):
+        # 색은 services/mail.py가 토큰에서 읽어 넘겨준다. 템플릿에 직접 적어 두면
+        # 토큰을 바꿨을 때 메일만 예전 색으로 남는다.
+        templates = sorted((settings.BASE_DIR / "templates" / "mail").glob("*.html"))
+        assert templates
+
+        for template in templates:
+            assert hex_colors(template.read_text(encoding="utf-8")) == set(), template.name
+
+    @pytest.mark.parametrize(
+        "send",
+        [mail_service.send_application_received, mail_service.send_contact_reminder],
+        ids=["접수 확인 메일", "연락 안내 메일"],
+    )
+    def test_every_color_in_a_mail_is_a_design_token(self, make_application, tokens, send):
+        send(make_application())
+
+        used = hex_colors(html_of(mail.outbox[0]))
+        token_colors = {value for value in tokens.values() if design_tokens.is_hex_color(value)}
+        # 브랜드 색이 실제로 쓰였는지도 함께 본다. 색이 하나도 없으면 아래 비교는 그냥 통과한다.
+        assert design_tokens.resolve(tokens, "color-primary") in used
+        assert used <= token_colors
+
+    @pytest.mark.parametrize("status", [RECEIVED, REVIEWING])
+    def test_status_badge_has_the_same_colors_as_on_the_screens(
+        self, make_application, tokens, status
+    ):
+        application = make_application(status=status)
+
+        mail_service.send_contact_reminder(application)
+
+        [message] = mail.outbox
+        html = html_of(message)
+        assert design_tokens.resolve(tokens, f"color-status-{status.lower()}-bg") in html
+        assert design_tokens.resolve(tokens, f"color-status-{status.lower()}-text") in html
+        # 색만으로 구분하지 않도록 상태 이름이 글자로도 들어간다. 글자 본문에도 같다.
+        assert application.get_status_display() in html
+        assert f"처리 상태: {application.get_status_display()}" in message.body
+
+    def test_date_is_written_with_the_day_of_the_week(self, make_application):
+        make_application(contact_date=date(2026, 12, 1))
+
+        mail_service.send_contact_reminder(Application.objects.get())
+
+        [message] = mail.outbox
+        assert "2026년 12월 1일 화요일" in message.body
+        assert "2026년 12월 1일 화요일" in html_of(message)
