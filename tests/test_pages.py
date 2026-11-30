@@ -27,10 +27,11 @@ def html_of(client, url):
     return response.content.decode()
 
 
-@pytest.mark.parametrize("url_name", ["home", "apply", "styleguide"])
-def test_every_static_file_linked_from_a_page_exists(client, course, url_name):
+@pytest.mark.parametrize("url_name", ["home", "apply", "styleguide", "manage"])
+def test_every_static_file_linked_from_a_page_exists(staff_client, course, url_name):
     # 템플릿에 적은 CSS·JS 경로가 틀리면 화면은 뜨지만 스타일이나 동작이 빠진 채로 보인다.
-    linked = STATIC_REFERENCE.findall(html_of(client, reverse(url_name)))
+    # 관리 화면은 운영자만 열 수 있어서 운영자로 로그인해 확인한다.
+    linked = STATIC_REFERENCE.findall(html_of(staff_client, reverse(url_name)))
 
     assert len(linked) >= 12
     for path in linked:

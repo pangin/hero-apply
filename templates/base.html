@@ -36,6 +36,8 @@
       {% block nav %}
         <nav class="site-nav" aria-label="주요 메뉴">
           <a class="site-nav__link" href="{% url 'home' %}"{% if request.resolver_match.url_name == 'home' %} aria-current="page"{% endif %}>교육 소개</a>
+          {# 로그인한 운영자에게만 관리 화면으로 가는 길을 보여 준다. #}
+          {% if request.user.is_staff %}<a class="site-nav__link" href="{% url 'manage' %}">신청 관리</a>{% endif %}
           <a class="btn btn--primary btn--sm" href="{% url 'apply' %}">신청하기</a>
         </nav>
       {% endblock %}

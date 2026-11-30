@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}신청 관리{% endblock %}
+{% block description %}교육 신청을 확인하고 처리하는 관리자 화면입니다.{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{% static 'css/pages/manage.css' %}">
+{% endblock %}
+
+{% block nav %}
+  <nav class="site-nav" aria-label="관리자 메뉴">
+    <a class="site-nav__link" href="{% url 'home' %}">교육 소개</a>
+    <a class="site-nav__link" href="{% url 'manage' %}" aria-current="page">신청 관리</a>
+    <a class="site-nav__link" href="{% url 'admin:index' %}">Django admin</a>
+    {# 로그아웃은 상태를 바꾸는 요청이라 링크(GET)가 아닌 폼(POST)으로 보낸다. #}
+    <form action="{% url 'admin:logout' %}" method="post">
+      {% csrf_token %}
+      <button class="btn btn--ghost btn--sm" type="submit">로그아웃</button>
+    </form>
+  </nav>
+{% endblock %}
+
+{% block content %}
+{# 이 화면에는 신청 데이터가 들어 있지 않다. 스크립트가 아래 주소의 운영자 전용 API에서 받아 온다. #}
+<div class="container section stack stack--lg" id="manage"
+     data-list-url="{% url 'application-list' %}"
+     data-counts-url="{% url 'application-status-counts' %}"
+     data-page-size="{{ page_size }}">
+  <header class="stack stack--sm">
+    <p class="eyebrow">관리자</p>
+    <h1>신청 관리</h1>
+    <p class="text-muted">들어온 신청을 확인하고, 처리 상태를 바꾸거나 내용을 고칩니다.</p>
+  </header>
+
+  <noscript>
+    <div class="alert alert--error">
+      <p>
+        이 화면은 자바스크립트가 켜져 있어야 쓸 수 있습니다.
+        <a href="{% url 'admin:applications_application_changelist' %}">Django admin</a>에서도 신청을 관리할 수 있습니다.
+      </p>
+    </div>
+  </noscript>
+
+  <div class="stack">
+    {# 처리 결과를 알리는 자리. 스크립트가 문장을 넣고 hidden을 뺀다. #}
+    <div class="alert alert--success" id="manage-notice" role="status" hidden></div>
+    <div class="alert alert--error" id="manage-error" role="alert" hidden></div>
+
+    <div class="tabs" id="status-tabs" role="group" aria-label="처리 상태로 거르기">
+      <button class="tab" type="button" data-status="" aria-current="true">
+        전체 <span class="tab__count" data-count=""></span>
+      </button>
+      {% for value, label in statuses %}
+        <button class="tab" type="button" data-status="{{ value }}">
+          {{ label }} <span class="tab__count" data-count="{{ value }}"></span>
+        </button>
+      {% endfor %}
+    </div>
+
+    <div class="manage-toolbar">
+      <form class="manage-search" id="search-form" role="search">
+        <label class="visually-hidden" for="search">이름이나 이메일로 찾기</label>
+        <div class="field-row">
+          <input class="input" type="search" id="search" name="search" placeholder="이름이나 이메일로 찾기" autocomplete="off">
+          <button class="btn btn--secondary" type="submit">검색</button>
+        </div>
+      </form>
+      <p class="text-sm text-muted" id="list-summary" aria-live="polite" tabindex="-1"></p>
+    </div>
+
+    <div class="table-wrap" id="list-region" aria-busy="true">
+      <table class="table table--stack manage-table">
+        <caption class="visually-hidden">신청 목록</caption>
+        <thead>
+          <tr>
+            <th scope="col">접수일</th>
+            <th scope="col">신청자</th>
+            <th scope="col">교육</th>
+            <th scope="col">연락 가능 날짜</th>
+            <th scope="col">상태</th>
+            <th scope="col">관리</th>
+          </tr>
+        </thead>
+        <tbody id="application-rows"></tbody>
+      </table>
+      <p class="manage-empty" id="list-empty" hidden></p>
+    </div>
+
+    <nav class="pagination" id="pagination" aria-label="페이지 이동" hidden>
+      <button class="btn btn--secondary btn--sm" type="button" id="page-previous">이전</button>
+      <span class="pagination__status" id="page-status"></span>
+      <button class="btn btn--secondary btn--sm" type="button" id="page-next">다음</button>
+    </nav>
+  </div>
+
+  {# 목록의 한 줄. 스크립트가 복사해서 data-cell 자리에 값을 글자로 채운다. #}
+  <template id="row-template">
+    <tr>
+      <td class="manage-nowrap" data-label="접수일" data-cell="created_date"></td>
+      <td data-label="신청자">
+        {# 신청자가 적어 낸 이름, 이메일, 주소를 한 칸에 모아 보여 준다. #}
+        <div class="applicant">
+          <span class="applicant__name" data-cell="name"></span>
+          <span class="applicant__contact" data-cell="email"></span>
+          <span class="applicant__contact" data-cell="full_address"></span>
+        </div>
+      </td>
+      <td data-label="교육" data-cell="course_title"></td>
+      <td class="manage-nowrap" data-label="연락 가능 날짜" data-cell="contact_date"></td>
+      <td data-label="상태"><span class="badge" data-cell="status_label"></span></td>
+      <td data-label="관리">
+        <div class="table__actions">
+          <select class="input input--sm" data-action="status">
+            {% for value, label in statuses %}
+              <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+          <button class="btn btn--secondary btn--sm" type="button" data-action="edit">수정</button>
+          <button class="btn btn--ghost btn--sm" type="button" data-action="delete">삭제</button>
+        </div>
+      </td>
+    </tr>
+  </template>
+
+  {# 수정 대화상자. 입력 칸의 name이 API의 필드 이름과 같아서, 스크립트는 폼의 값을 그대로 보낸다. #}
+  {# novalidate: 입력은 서버가 검사하고, 돌려준 문장을 스크립트가 각 칸 아래에 적는다. #}
+  <dialog class="dialog" id="edit-dialog" aria-labelledby="edit-title">
+    <form id="edit-form" novalidate>
+      <div class="dialog__header">
+        <h2 class="dialog__title" id="edit-title">신청 수정</h2>
+      </div>
+      <div class="dialog__body stack">
+        <dl class="facts">
+          <div>
+            <dt>접수 번호</dt>
+            <dd data-fact="id"></dd>
+          </div>
+          <div>
+            <dt>접수 시각</dt>
+            <dd data-fact="created_at"></dd>
+          </div>
+          <div>
+            <dt>개인정보 동의</dt>
+            <dd data-fact="privacy_agreed_at"></dd>
+          </div>
+        </dl>
+
+        <div class="field" data-field="course">
+          <label class="field__label" for="course">
+            교육 <span class="field__required" aria-hidden="true">*</span><span class="visually-hidden">(필수)</span>
+          </label>
+          <select class="input" id="course" name="course" required aria-describedby="course-error">
+            {% for course in courses %}
+              <option value="{{ course.slug }}">{{ course.title }}{% if not course.is_published %} (비공개){% endif %}</option>
+            {% endfor %}
+          </select>
+          <p class="field__error" id="course-error" hidden></p>
+        </div>
+
+        {% include "components/field.html" with name="name" label="이름" required=True maxlength=max_lengths.name %}
+        {% include "components/field.html" with name="email" label="이메일" type="email" required=True inputmode="email" %}
+
+        <fieldset class="fieldset stack">
+          <legend class="fieldset__legend">
+            주소 <span class="field__required" aria-hidden="true">*</span><span class="visually-hidden">(필수)</span>
+          </legend>
+          <div class="field" data-field="postal_code">
+            <label class="visually-hidden" for="postal_code">우편번호</label>
+            <input class="input" type="text" id="postal_code" name="postal_code" placeholder="우편번호" inputmode="numeric" maxlength="{{ max_lengths.postal_code }}" required aria-describedby="postal_code-error">
+            <p class="field__error" id="postal_code-error" hidden></p>
+          </div>
+          <div class="field" data-field="address">
+            <label class="visually-hidden" for="address">주소</label>
+            <input class="input" type="text" id="address" name="address" placeholder="주소" maxlength="{{ max_lengths.address }}" required aria-describedby="address-error">
+            <p class="field__error" id="address-error" hidden></p>
+          </div>
+          <div class="field" data-field="address_detail">
+            <label class="visually-hidden" for="address_detail">상세 주소 (선택)</label>
+            <input class="input" type="text" id="address_detail" name="address_detail" placeholder="상세 주소 (선택)" maxlength="{{ max_lengths.address_detail }}" aria-describedby="address_detail-error">
+            <p class="field__error" id="address_detail-error" hidden></p>
+          </div>
+        </fieldset>
+
+        {% include "components/field.html" with name="contact_date" label="연락 가능 날짜" type="date" required=True %}
+
+        <div class="field" data-field="status">
+          <label class="field__label" for="status">
+            상태 <span class="field__required" aria-hidden="true">*</span><span class="visually-hidden">(필수)</span>
+          </label>
+          <select class="input" id="status" name="status" required aria-describedby="status-error">
+            {% for value, label in statuses %}
+              <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+          <p class="field__error" id="status-error" hidden></p>
+        </div>
+
+        <div class="field" data-field="admin_memo">
+          <label class="field__label" for="admin_memo">관리자 메모</label>
+          <textarea class="input" id="admin_memo" name="admin_memo" placeholder="통화 결과나 특이사항을 적습니다." aria-describedby="admin_memo-hint admin_memo-error"></textarea>
+          <p class="field__hint" id="admin_memo-hint">운영자만 볼 수 있습니다. 신청자에게는 보이지 않습니다.</p>
+          <p class="field__error" id="admin_memo-error" hidden></p>
+        </div>
+
+        {# 어느 칸의 문제도 아닌 오류(다른 신청과 겹침, 연결 실패)를 저장 버튼 바로 위에 보여 준다. #}
+        <div class="alert alert--error" id="edit-error" role="alert" hidden></div>
+      </div>
+      <div class="dialog__footer">
+        <button class="btn btn--ghost" type="button" data-close>취소</button>
+        <button class="btn btn--primary" type="submit" id="edit-save">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  {# 삭제 확인 대화상자. 열리면 포커스가 "취소"에 놓여, Enter를 잘못 눌러도 지워지지 않는다. #}
+  <dialog class="dialog" id="delete-dialog" aria-labelledby="delete-title">
+    <div class="dialog__header">
+      <h2 class="dialog__title" id="delete-title">신청을 삭제할까요?</h2>
+    </div>
+    <div class="dialog__body stack stack--sm">
+      <p><strong data-delete="name"></strong> 님이 <strong data-delete="course_title"></strong>에 넣은 신청입니다.</p>
+      <p class="text-muted">삭제한 신청은 되돌릴 수 없습니다.</p>
+    </div>
+    <div class="dialog__footer">
+      <button class="btn btn--ghost" type="button" data-close>취소</button>
+      <button class="btn btn--danger" type="button" id="delete-confirm">삭제</button>
+    </div>
+  </dialog>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  <script type="module" src="{% static 'js/manage.js' %}"></script>
+{% endblock %}
