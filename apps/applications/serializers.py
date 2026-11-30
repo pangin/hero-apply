@@ -25,6 +25,33 @@ def missing_value_messages(message: str) -> dict[str, str]:
     return {"required": message, "blank": message, "null": message}
 
 
+# 칸마다 보여 줄 문장. 신청자의 폼과 운영자의 수정 화면이 같은 문장으로 안내받는다.
+COURSE_MESSAGES = {
+    **missing_value_messages(validation_messages.COURSE_REQUIRED),
+    "does_not_exist": validation_messages.COURSE_UNAVAILABLE,
+}
+FIELD_OPTIONS = {
+    "name": {"error_messages": missing_value_messages(validation_messages.NAME_REQUIRED)},
+    "email": {
+        "error_messages": {
+            **missing_value_messages(validation_messages.EMAIL_REQUIRED),
+            "invalid": validation_messages.EMAIL_INVALID,
+        }
+    },
+    "postal_code": {
+        "error_messages": missing_value_messages(validation_messages.POSTAL_CODE_REQUIRED)
+    },
+    "address": {"error_messages": missing_value_messages(validation_messages.ADDRESS_REQUIRED)},
+    "contact_date": {
+        "error_messages": {
+            **missing_value_messages(validation_messages.CONTACT_DATE_REQUIRED),
+            # 날짜로 읽을 수 없는 값(빈 문자열 포함)도 "선택해 주세요"로 안내한다.
+            "invalid": validation_messages.CONTACT_DATE_REQUIRED,
+        }
+    },
+}
+
+
 class ApplicationCreateSerializer(serializers.ModelSerializer):
     """신청자가 폼으로 보내는 값. 상태와 관리자 메모는 필드가 없으므로 보내도 무시된다."""
 
@@ -32,10 +59,7 @@ class ApplicationCreateSerializer(serializers.ModelSerializer):
     course = serializers.SlugRelatedField(
         slug_field="slug",
         queryset=Course.objects.filter(is_published=True),
-        error_messages={
-            **missing_value_messages(validation_messages.COURSE_REQUIRED),
-            "does_not_exist": validation_messages.COURSE_UNAVAILABLE,
-        },
+        error_messages=COURSE_MESSAGES,
     )
     # 동의 여부는 받기만 하고, 저장할 때는 동의한 시각으로 남긴다.
     privacy_agreed = serializers.BooleanField(
@@ -59,28 +83,7 @@ class ApplicationCreateSerializer(serializers.ModelSerializer):
             "created_at",
         ]
         read_only_fields = ["id", "status", "created_at"]
-        extra_kwargs = {
-            "name": {"error_messages": missing_value_messages(validation_messages.NAME_REQUIRED)},
-            "email": {
-                "error_messages": {
-                    **missing_value_messages(validation_messages.EMAIL_REQUIRED),
-                    "invalid": validation_messages.EMAIL_INVALID,
-                }
-            },
-            "postal_code": {
-                "error_messages": missing_value_messages(validation_messages.POSTAL_CODE_REQUIRED)
-            },
-            "address": {
-                "error_messages": missing_value_messages(validation_messages.ADDRESS_REQUIRED)
-            },
-            "contact_date": {
-                "error_messages": {
-                    **missing_value_messages(validation_messages.CONTACT_DATE_REQUIRED),
-                    # 날짜로 읽을 수 없는 값(빈 문자열 포함)도 "선택해 주세요"로 안내한다.
-                    "invalid": validation_messages.CONTACT_DATE_REQUIRED,
-                }
-            },
-        }
+        extra_kwargs = FIELD_OPTIONS
         # 중복 검사는 아래 validate()에서 직접 한다. 어느 칸의 문제인지와 문장을 정하기 위해서다.
         validators = []
 
@@ -128,7 +131,10 @@ class ApplicationCreateSerializer(serializers.ModelSerializer):
 class ApplicationSerializer(serializers.ModelSerializer):
     """운영자가 보고 고치는 신청. 시스템이 기록하는 시각들은 읽기 전용이다."""
 
-    course = serializers.SlugRelatedField(slug_field="slug", queryset=Course.objects.all())
+    # 운영자는 비공개 교육에 걸린 신청도 고칠 수 있다.
+    course = serializers.SlugRelatedField(
+        slug_field="slug", queryset=Course.objects.all(), error_messages=COURSE_MESSAGES
+    )
     course_title = serializers.CharField(source="course.title", read_only=True)
     status_label = serializers.CharField(source="get_status_display", read_only=True)
 
@@ -159,6 +165,7 @@ class ApplicationSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+        extra_kwargs = FIELD_OPTIONS
         validators = []
 
     def update(self, instance: Application, validated_data: dict[str, Any]) -> Application:

@@ -188,7 +188,7 @@
 
   <section class="stack" aria-labelledby="sg-table">
     <h2 id="sg-table">탭과 표</h2>
-    <p class="text-muted">화면을 좁히면 표의 각 행이 카드처럼 세로로 쌓입니다.</p>
+    <p class="text-muted">화면을 좁히면 표의 각 행이 카드처럼 세로로 쌓입니다. 표 안의 선택 상자는 높이를 줄인 <code>input--sm</code>을 씁니다.</p>
     <div class="tabs">
       <button class="tab" type="button" aria-current="true">전체 <span class="tab__count">3</span></button>
       <button class="tab" type="button">접수 <span class="tab__count">1</span></button>
@@ -214,6 +214,11 @@
             <td data-label="상태"><span class="badge badge--received">접수</span></td>
             <td data-label="관리">
               <div class="table__actions">
+                <select class="input input--sm" aria-label="처리 상태">
+                  <option selected>접수</option>
+                  <option>확인중</option>
+                  <option>완료</option>
+                </select>
                 <button class="btn btn--secondary btn--sm" type="button">수정</button>
                 <button class="btn btn--ghost btn--sm" type="button">삭제</button>
               </div>
@@ -226,6 +231,11 @@
             <td data-label="상태"><span class="badge badge--reviewing">확인중</span></td>
             <td data-label="관리">
               <div class="table__actions">
+                <select class="input input--sm" aria-label="처리 상태">
+                  <option>접수</option>
+                  <option selected>확인중</option>
+                  <option>완료</option>
+                </select>
                 <button class="btn btn--secondary btn--sm" type="button">수정</button>
                 <button class="btn btn--ghost btn--sm" type="button">삭제</button>
               </div>
@@ -238,6 +248,11 @@
             <td data-label="상태"><span class="badge badge--completed">완료</span></td>
             <td data-label="관리">
               <div class="table__actions">
+                <select class="input input--sm" aria-label="처리 상태">
+                  <option>접수</option>
+                  <option>확인중</option>
+                  <option selected>완료</option>
+                </select>
                 <button class="btn btn--secondary btn--sm" type="button">수정</button>
                 <button class="btn btn--ghost btn--sm" type="button">삭제</button>
               </div>

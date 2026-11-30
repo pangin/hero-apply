@@ -1,5 +1,7 @@
 from typing import Any
 
+from django.conf import settings
+from django.contrib.admin.views.decorators import staff_member_required
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.decorators import method_decorator
@@ -7,9 +9,17 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.generic import TemplateView
 
 from apps.applications import validation_messages
-from apps.applications.models import POSTAL_CODE_PATTERN, Application
+from apps.applications.models import POSTAL_CODE_PATTERN, Application, ApplicationStatus
 from apps.courses.models import Course
 from apps.web import design_tokens
+
+
+def application_max_lengths() -> dict[str, int]:
+    """입력 칸의 글자 수 제한. 모델에 적힌 값을 화면이 그대로 쓴다."""
+    return {
+        name: Application._meta.get_field(name).max_length
+        for name in ("name", "postal_code", "address", "address_detail")
+    }
 
 
 class CourseLandingView(TemplateView):
@@ -53,10 +63,30 @@ class ApplyView(TemplateView):
         # 가져오므로 화면과 API가 어긋나지 않는다. 화면의 검사를 통과해도 최종 판단은 API가 한다.
         context["form_messages"] = validation_messages.FORM_MESSAGES
         context["postal_code_pattern"] = POSTAL_CODE_PATTERN
-        context["max_lengths"] = {
-            name: Application._meta.get_field(name).max_length
-            for name in ("name", "postal_code", "address", "address_detail")
-        }
+        context["max_lengths"] = application_max_lengths()
+        return context
+
+
+# 운영자(staff)만 볼 수 있다. 로그인하지 않았거나 운영자가 아니면 Django admin의 로그인 화면으로
+# 보낸다. 계정과 로그인 화면을 admin과 함께 쓰므로 로그인을 따로 만들지 않았다.
+@method_decorator([staff_member_required, ensure_csrf_cookie], name="dispatch")
+class ManageView(TemplateView):
+    """신청 관리 화면. 틀만 그리고, 목록과 상태 변경·수정·삭제는 static/js/manage.js가 맡는다.
+
+    신청 데이터는 이 화면에 담지 않는다. 스크립트가 운영자 전용 API에서 받아 온다.
+    """
+
+    template_name = "manage/applications.html"
+
+    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        context = super().get_context_data(**kwargs)
+        # 상태 이름과 순서는 모델의 정의를 따른다. 탭, 선택 상자가 모두 이 목록으로 그려진다.
+        context["statuses"] = ApplicationStatus.choices
+        # 비공개 교육에 걸린 신청도 고칠 수 있어야 해서 모든 교육을 보여 준다.
+        context["courses"] = Course.objects.all()
+        # "3 / 5쪽"을 계산하려면 한 쪽에 몇 건인지 알아야 한다. API의 설정값을 그대로 쓴다.
+        context["page_size"] = settings.REST_FRAMEWORK["PAGE_SIZE"]
+        context["max_lengths"] = application_max_lengths()
         return context
 
 
