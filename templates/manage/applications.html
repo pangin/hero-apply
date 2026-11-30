@@ -145,6 +145,10 @@
             <dt>개인정보 동의</dt>
             <dd data-fact="privacy_agreed_at"></dd>
           </div>
+          <div>
+            <dt>안내 메일</dt>
+            <dd data-fact="reminder"></dd>
+          </div>
         </dl>
 
         <div class="field" data-field="course">
@@ -183,7 +187,7 @@
           </div>
         </fieldset>
 
-        {% include "components/field.html" with name="contact_date" label="연락 가능 날짜" type="date" required=True %}
+        {% include "components/field.html" with name="contact_date" label="연락 가능 날짜" type="date" required=True hint="이 날짜 전날 아침에 안내 메일이 나갑니다. 보낸 뒤에 날짜를 바꾸면 새 날짜에 맞춰 다시 보냅니다." %}
 
         <div class="field" data-field="status">
           <label class="field__label" for="status">

@@ -125,6 +125,11 @@ function textFor(application, key) {
   if (key === "created_at" || key === "privacy_agreed_at") {
     return formatMoment(application[key]);
   }
+  if (key === "reminder") {
+    return application.reminder_sent_at
+      ? `${formatMoment(application.reminder_sent_at)}에 보냄`
+      : "아직 보내지 않음";
+  }
   // 목록에는 접수한 날짜만 보여 준다. 시각은 수정 대화상자에서 볼 수 있다.
   if (key === "created_date") {
     return application.created_at.slice(0, 10);
