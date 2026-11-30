@@ -232,9 +232,10 @@ function loadPostcodeScript() {
   return postcodeScript;
 }
 
+// 검색 화면을 감추기만 하고 지우지는 않는다. 주소를 고르면 우편번호 서비스가 자기 화면을 직접
+// 지우는데, 여기서 먼저 지워 버리면 서비스 쪽에서 "지울 것이 없다"는 오류가 난다.
 function closeAddressSearch() {
   addressLayer.hidden = true;
-  addressLayer.replaceChildren();
   addressSearchButton.setAttribute("aria-expanded", "false");
 }
 
@@ -252,6 +253,8 @@ async function toggleAddressSearch() {
       "주소 검색을 불러오지 못했습니다. 우편번호와 주소를 직접 입력해 주세요.";
     return;
   }
+  // 고르지 않고 닫았던 검색 화면이 남아 있으면 지우고 새로 연다.
+  addressLayer.replaceChildren();
   addressLayer.hidden = false;
   addressSearchButton.setAttribute("aria-expanded", "true");
   new window.kakao.Postcode({
