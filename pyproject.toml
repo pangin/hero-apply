@@ -1,0 +1,37 @@
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+# 마이그레이션은 Django가 생성하는 파일이라 손으로 고치지 않는다.
+extend-exclude = ["**/migrations/*"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",  # 기본 문법·스타일 오류
+    "F",       # 쓰지 않는 import와 변수, 정의되지 않은 이름
+    "I",       # import 순서
+    "N",       # 이름 규칙
+    "B",       # 자주 나오는 버그 패턴
+    "UP",      # 오래된 문법
+    "SIM",     # 더 단순하게 쓸 수 있는 코드
+    "C4",      # 컴프리헨션
+    "DJ",      # Django 모델·뷰에서 흔한 실수
+    "S",       # 보안(하드코딩된 비밀 값, 위험한 호출)
+    "DTZ",     # 시간대 없는 datetime. 날짜 기준으로 메일을 보내므로 반드시 막는다
+    "T20",     # print 사용
+    "PT",      # pytest 작성 규칙
+    "RUF",
+]
+ignore = [
+    "RUF001", "RUF002", "RUF003",  # 한글 문장에 쓰는 가운뎃점·말줄임표를 헷갈리는 문자로 오탐한다
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = [
+    "S101",  # pytest는 assert로 검증한다
+    "S105", "S106",  # 테스트는 가짜 비밀 값을 쓴다
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"

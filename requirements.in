@@ -1,0 +1,9 @@
+# 직접 쓰는 패키지만 적는다. 이 파일을 고친 뒤 아래 명령으로 requirements.txt를 다시 만든다.
+#   uv pip compile requirements.in --universal --python-version 3.13 -o requirements.txt
+
+# 5.2는 장기 지원(LTS) 버전이다. 보안 패치는 받되 6.x로 넘어가지 않게 범위를 묶는다.
+Django>=5.2,<5.3
+django-environ
+psycopg[binary]
+whitenoise
+gunicorn
