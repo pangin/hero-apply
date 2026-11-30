@@ -104,3 +104,17 @@ select.input {
   margin: 0.2em 0 0;
   accent-color: var(--color-primary);
 }
+
+/* 주소처럼 여러 칸이 한 항목을 이룰 때 묶는다. 브라우저 기본 테두리와 여백은 지운다. */
+.fieldset {
+  min-width: 0;
+  /* 위아래 여백은 건드리지 않는다. 바깥의 .stack이 주는 간격을 그대로 받아야 한다. */
+  margin-inline: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fieldset__legend {
+  padding: 0;
+  font-weight: var(--font-weight-medium);
+}

@@ -36,6 +36,7 @@ class ContrastPair:
 CONTRAST_PAIRS = [
     ContrastPair("color-text", "color-bg", AA_TEXT, "본문"),
     ContrastPair("color-text", "color-bg-subtle", AA_TEXT, "옅은 배경 구역의 본문"),
+    ContrastPair("color-text", "color-primary-subtle", AA_TEXT, "교육 소개 첫 화면의 본문"),
     ContrastPair("color-text-muted", "color-bg", AA_TEXT, "보조 설명, 입력 예시"),
     ContrastPair("color-text-muted", "color-bg-subtle", AA_TEXT, "표 머리글, 바닥글"),
     ContrastPair("color-text-muted", "color-bg-muted", AA_TEXT, "탭의 건수"),
