@@ -121,6 +121,14 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
+    # 로그인 없이 쓸 수 있는 신청 접수에 거는 제한. 한 IP에서 보낼 수 있는 횟수다.
+    "DEFAULT_THROTTLE_RATES": {
+        "application_create": env("APPLICATION_CREATE_RATE", default="10/hour"),
+    },
+    # 요청자의 IP를 X-Forwarded-For에서 읽을 때 믿을 프록시의 수.
+    # 0이면 이 헤더를 무시하고 연결한 쪽의 주소를 쓴다(누구나 헤더를 꾸며 보낼 수 있기 때문이다).
+    # 로드밸런서 한 대 뒤에 둘 때는 1로 둔다.
+    "NUM_PROXIES": env.int("NUM_PROXIES", default=0),
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
 

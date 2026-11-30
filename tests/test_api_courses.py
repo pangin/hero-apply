@@ -72,4 +72,5 @@ def test_api_schema_and_docs_are_served(api_client):
     assert schema.status_code == 200
     paths = schema.content.decode()
     assert "/api/courses/" in paths
+    assert "/api/applications/" in paths
     assert docs.status_code == 200
