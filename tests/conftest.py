@@ -1,7 +1,9 @@
 from datetime import timedelta
 
 import pytest
+from django.core.cache import cache
 from django.utils import timezone
+from rest_framework.test import APIClient
 
 from apps.applications.models import Application
 from apps.courses.models import Course
@@ -73,3 +75,26 @@ def make_application(course):
         return Application.objects.create(**values)
 
     return make
+
+
+@pytest.fixture(autouse=True)
+def _clear_cache():
+    """요청 횟수 제한은 캐시에 기록된다. 앞선 테스트의 기록을 이어받지 않게 비운다."""
+    cache.clear()
+
+
+@pytest.fixture
+def api_client():
+    """로그인하지 않은 방문자."""
+    return APIClient()
+
+
+@pytest.fixture
+def staff_client(django_user_model):
+    """로그인한 운영자(staff)."""
+    operator = django_user_model.objects.create_user(
+        username="operator", password="only-for-tests", is_staff=True
+    )
+    client = APIClient()
+    client.force_login(operator)
+    return client

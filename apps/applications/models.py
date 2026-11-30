@@ -5,6 +5,9 @@ from typing import Any
 from django.core.validators import RegexValidator
 from django.db import models
 
+# 중복 신청을 막았을 때 신청자와 운영자에게 보여 주는 문장. DB 제약, API, admin이 함께 쓴다.
+DUPLICATE_APPLICATION_MESSAGE = "이 교육에는 이미 접수되어 처리 중인 신청이 있습니다."
+
 
 class ApplicationStatus(models.TextChoices):
     """신청이 지금 어느 단계에 있는지.
@@ -70,7 +73,7 @@ class Application(models.Model):
                 fields=["course", "email"],
                 condition=~models.Q(status=ApplicationStatus.COMPLETED),
                 name="uniq_active_application_per_course_email",
-                violation_error_message="이 교육에는 이미 접수되어 처리 중인 신청이 있습니다.",
+                violation_error_message=DUPLICATE_APPLICATION_MESSAGE,
             ),
         ]
         indexes = [
