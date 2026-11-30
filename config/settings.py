@@ -1,0 +1,107 @@
+"""프로젝트 설정.
+
+환경마다 달라지는 값(비밀 키, DB 주소, 디버그 여부)은 전부 환경 변수로 받는다.
+그래서 설정 파일은 이것 하나이고, 로컬·CI·운영이 같은 코드를 쓴다.
+"""
+
+from pathlib import Path
+
+import environ
+from django.core.exceptions import ImproperlyConfigured
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+env = environ.Env()
+# Docker 없이 실행할 때를 위한 것이다.
+# 컨테이너에서는 compose가 환경 변수를 넣어 주므로 파일이 없어도 된다.
+env_file = BASE_DIR / ".env"
+if env_file.exists():
+    env.read_env(env_file)
+
+# 기본값을 두지 않는다. 값이 없으면 시작할 때 바로 실패해야 빠뜨린 것을 알 수 있다.
+SECRET_KEY = env("SECRET_KEY")
+DEBUG = env.bool("DEBUG", default=False)
+
+# 저장소에 적혀 있는 개발용 비밀 키는 누구나 볼 수 있는 값이다.
+# 운영 모드에서는 그 값으로 시작하지 않는다.
+# `django-insecure-`는 Django가 개발용 키에 붙이는 접두사다.
+DEVELOPMENT_KEY_PREFIX = "django-insecure-"
+if not DEBUG and SECRET_KEY.startswith(DEVELOPMENT_KEY_PREFIX):
+    raise ImproperlyConfigured(
+        "개발용 SECRET_KEY로는 운영 모드(DEBUG=false)를 시작할 수 없습니다. "
+        "환경 변수 SECRET_KEY에 새로 만든 값을 넣으세요."
+    )
+
+ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=[])
+CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
+
+INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    # 정적 파일을 앱 서버가 직접 내보낸다. SecurityMiddleware 바로 다음에 와야 한다.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+ROOT_URLCONF = "config.urls"
+WSGI_APPLICATION = "config.wsgi.application"
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+            ],
+        },
+    },
+]
+
+# DATABASE_URL 하나로 받는다. 예: postgres://사용자:비밀번호@호스트:5432/DB이름
+DATABASES = {"default": env.db("DATABASE_URL")}
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
+
+LANGUAGE_CODE = "ko-kr"
+# 화면과 메일에 보이는 시각은 한국 시간이고, DB에는 UTC로 저장한다(USE_TZ).
+TIME_ZONE = "Asia/Seoul"
+USE_I18N = True
+USE_TZ = True
+
+STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    # 파일 이름에 내용 해시를 붙여 브라우저 캐시를 길게 잡아도 배포 후 새 파일이 바로 반영된다.
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
+
+if not DEBUG:
+    # 운영에서는 로드밸런서가 HTTPS를 받아 앱에는 HTTP로 넘긴다.
+    # 이 헤더를 보고 원래 요청이 HTTPS였는지 판단한다.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
