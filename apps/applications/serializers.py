@@ -53,7 +53,10 @@ FIELD_OPTIONS = {
 
 
 class ApplicationCreateSerializer(serializers.ModelSerializer):
-    """신청자가 폼으로 보내는 값. 상태와 관리자 메모는 필드가 없으므로 보내도 무시된다."""
+    """신청자가 폼으로 보내는 값.
+
+    상태는 읽기 전용이고 관리자 메모는 필드가 없으므로, 요청에 넣어 보내도 반영되지 않는다.
+    """
 
     # 공개된 교육에만 신청할 수 있다.
     course = serializers.SlugRelatedField(
