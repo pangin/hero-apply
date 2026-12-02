@@ -82,7 +82,7 @@ docker compose exec web python manage.py send_contact_reminders             # �
 | 화면 | Django 템플릿, CSS, JavaScript | 빌드 도구 없이 `docker compose up` 한 번으로 실행 |
 | API 문서 | drf-spectacular | 코드에서 OpenAPI 문서 생성 |
 | 내보내기 | gspread | 서비스 계정으로 Google Sheets API 호출 |
-| 실행·배포 | Docker Compose, gunicorn, WhiteNoise | 로컬과 운영이 같은 이미지 사용 |
+| 실행·배포 | Docker Compose, gunicorn, WhiteNoise | 로컬과 운영이 같은 Dockerfile 사용 |
 | 품질 | pytest, ruff, pip-audit, GitHub Actions | PR마다 테스트, 린트, 의존성 취약점 검사 실행 |
 
 ## 4. 설계 의도
@@ -100,7 +100,7 @@ docker compose exec web python manage.py send_contact_reminders             # �
 
 - **문제 상황**: 신청 접수는 핵심 기능이고, 메일 발송과 요청 횟수 제한은 부가 기능입니다. 부가 기능이 의존하는 SMTP 서버나 Redis가 중단되었을 때 신청까지 실패해서는 안 된다고 판단했습니다.
 - **검토 내용**: 요청 처리 안에서 메일을 바로 발송하는 방식은 메일 서버의 상태가 접수 응답에 그대로 영향을 주므로 제외했습니다.
-- **적용 방안**: 메일 발송을 Celery 작업으로 분리했습니다. 접수 확인 메일은 `transaction.on_commit`에서 작업 큐에 등록해, 롤백된 신청에 메일이 발송되지 않도록 했습니다. 메일 서버 장애로 발송에 실패하면 worker가 30분에 걸쳐 5회 재시도합니다. 요청 횟수 제한은 캐시에 접근하지 못하면 요청을 통과시키도록 했고, Redis 연결에는 1초의 타임아웃을 설정했습니다.
+- **적용 방안**: 메일 발송을 Celery 작업으로 분리했습니다. 접수 확인 메일은 `transaction.on_commit`에서 작업 큐에 등록해, 롤백된 신청에 메일이 발송되지 않도록 했습니다. 이 메일은 메일 서버 장애로 발송에 실패하면 worker가 30분에 걸쳐 5회 재시도합니다. 요청 횟수 제한은 캐시에 접근하지 못하면 요청을 통과시키도록 했고, Redis 연결에는 1초의 타임아웃을 설정했습니다.
 - **결과 및 한계**: Redis와 메일 서버를 중지한 상태에서도 신청이 접수되고, 메일 서버를 다시 실행하면 재시도로 메일이 발송되는 것을 확인했습니다. 다만 Redis가 중단된 동안에는 요청 횟수 제한이 동작하지 않으며, 작업 큐에 등록하지 못한 접수 확인 메일은 재발송하지 않습니다.
 
 ### 4.3 안내 메일의 누락·중복 방지
@@ -124,7 +124,7 @@ docker compose exec web python manage.py send_contact_reminders             # �
 
 - **문제 상황**: 화면이 넷(소개, 신청, 관리자, 메일)이고 유효성 검증은 서버와 브라우저 양쪽에서 수행합니다. 같은 규칙과 같은 색상을 여러 곳에 정의하면 시간이 지나면서 서로 어긋납니다.
 - **적용 방안**: 검증 문구와 형식(우편번호 패턴, 글자 수 제한)은 서버 한 곳에 정의하고, 신청 화면이 그 값을 전달받아 사용합니다. 색상과 간격은 디자인 토큰(CSS custom properties) 파일 하나에 정의하고, 화면의 컴포넌트와 메일 HTML이 같은 값을 참조합니다.
-- **결과 및 한계**: 토큰을 거치지 않고 직접 입력한 색상 값이나 WCAG AA 명도 대비 기준에 미달하는 색상 조합이 있으면 테스트가 실패합니다. 규칙이 문서에만 남지 않고 자동으로 검증됩니다.
+- **결과 및 한계**: 토큰을 거치지 않고 직접 입력한 `#` 형식의 색상 값이나 WCAG AA 명도 대비 기준에 미달하는 색상 조합이 있으면 테스트가 실패합니다. 규칙이 문서에만 남지 않고 자동으로 검증됩니다.
 
 ### 4.6 적용하지 않은 항목
 
@@ -147,7 +147,7 @@ docker compose exec web python manage.py send_contact_reminders             # �
 | 필수 | 신청 관리 기능 | 접수, 확인중, 완료의 3단계 상태. `/manage/`(전용 화면)와 `/admin/`(Django admin)에서 조회·수정·삭제 |
 | 필수 | Django + PostgreSQL 모델 | 교육, 커리큘럼, 신청의 3개 테이블. [데이터 모델 설계](docs/data-model.md) 참고 |
 | 필수 | DRF GET/POST API | 교육 조회(GET), 신청 접수(POST), 운영자용 신청 조회·수정·삭제. [8. API 명세](#8-api-명세) 참고 |
-| 필수 | 연락 가능 날짜 기준 자동 안내 메일 | Celery beat가 매일 09:00에 실행. 연락 가능 날짜 전날 아침에 신청자에게 발송 |
+| 필수 | 연락 가능 날짜 기준 자동 안내 메일 | Celery beat가 매일 09:00에 실행해, 연락 가능 날짜가 오늘이나 내일인 신청에 한 번 발송(보통 전날 아침에 도착하며, 당일 09:00 이후 접수한 건에는 접수 확인 메일만 발송) |
 | 우대 | 관리자 전용 신청 목록 페이지 | `/manage/`. 상태별 탭과 건수, 검색, 페이지 이동, 목록에서 바로 상태 변경 |
 | 우대 | Google Spreadsheet 내보내기 | 관리자 화면의 "시트로 내보내기". [Google 스프레드시트 연동 가이드](docs/google-sheets-setup.md) 참고 |
 | 우대 | AWS 사용 계획 | [AWS 배포 계획](docs/aws-deployment.md) |
