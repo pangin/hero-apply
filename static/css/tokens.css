@@ -1,0 +1,158 @@
+/*
+ * 디자인 토큰
+ *
+ * 1) 원시 토큰: 팔레트와 눈금. 값에 이름을 붙였을 뿐이라 컴포넌트에서 직접 쓰지 않는다.
+ * 2) 의미 토큰: "어디에 쓰는 값인가"로 이름을 붙인 것. base.css와 컴포넌트는 이 토큰만 쓴다.
+ *
+ * 브랜드 색이나 상태 색을 바꿀 때 이 파일만 고치면 모든 화면에 반영된다.
+ * 글자색과 배경색 조합의 명도 대비, 그리고 "컴포넌트는 의미 토큰만 쓴다"는 규칙은
+ * tests/test_design_tokens.py가 검사한다.
+ *
+ * 브레이크포인트는 40rem(640px)과 60rem(960px) 두 개다.
+ * CSS 변수는 미디어 쿼리 조건에 쓸 수 없어서 각 파일에 값으로 적는다.
+ */
+:root {
+  /* 다크 모드는 지원하지 않는다. 브라우저가 입력 칸을 어둡게 바꾸지 않도록 밝은 화면으로 고정한다. */
+  color-scheme: light;
+
+  /* ---------- 원시 토큰: 색 ---------- */
+
+  /* 보라: 히어로스쿨 사이트의 대표색(#762182)을 600에 두고 명도 단계를 만들었다. */
+  --purple-50: #f8f1fa;
+  --purple-100: #eeddf2;
+  --purple-200: #ddbbe5;
+  --purple-500: #8a389b;
+  --purple-600: #762182;
+  --purple-700: #5f1a69;
+  --purple-800: #481450;
+
+  /* 회색: 글자와 경계에 쓴다. 500은 흰 배경과 3:1, 600은 4.5:1을 넘도록 골랐다. */
+  --gray-0: #ffffff;
+  --gray-50: #f8f9fa;
+  --gray-100: #f1f3f5;
+  --gray-200: #e9ecef;
+  --gray-300: #dee2e6;
+  --gray-500: #868e96;
+  --gray-600: #5f676f;
+  --gray-700: #495057;
+  --gray-900: #212529;
+
+  /* 상태와 알림에 쓰는 색. 옅은 배경(50)과 그 위에 올릴 짙은 글자색을 한 쌍으로 둔다. */
+  --blue-50: #e7f5ff;
+  --blue-800: #1864ab;
+  --amber-50: #fff4e6;
+  --amber-900: #8a4b00;
+  --green-50: #ebfbee;
+  --green-800: #1e6b2f;
+  --red-50: #fff5f5;
+  --red-700: #c92a2a;
+  --red-800: #b02525;
+
+  /* ---------- 의미 토큰: 색 ---------- */
+
+  --color-bg: var(--gray-0);
+  --color-bg-subtle: var(--gray-50);
+  --color-bg-muted: var(--gray-100);
+  --color-bg-disabled: var(--gray-200);
+  --color-surface: var(--gray-0);
+  --color-backdrop: rgb(33 37 41 / 0.5);
+
+  /* 카드와 구분선처럼 장식에 가까운 경계 */
+  --color-border: var(--gray-300);
+  /* 입력 칸의 경계. 어디가 입력 칸인지 보여야 하므로 배경과 3:1 이상이어야 한다. */
+  --color-border-control: var(--gray-500);
+  --color-border-control-hover: var(--gray-700);
+
+  --color-text: var(--gray-900);
+  --color-text-muted: var(--gray-600);
+  --color-text-on-primary: var(--gray-0);
+
+  --color-primary: var(--purple-600);
+  --color-primary-hover: var(--purple-700);
+  --color-primary-active: var(--purple-800);
+  --color-primary-subtle: var(--purple-50);
+  --color-primary-border: var(--purple-200);
+  /* 옅은 보라 배경 위에 올리는 글자 */
+  --color-primary-text: var(--purple-700);
+  --color-focus-ring: var(--purple-500);
+
+  --color-danger: var(--red-700);
+  --color-danger-hover: var(--red-800);
+  --color-danger-bg: var(--red-50);
+  --color-danger-text: var(--red-800);
+  --color-info-bg: var(--blue-50);
+  --color-info-text: var(--blue-800);
+  --color-success-bg: var(--green-50);
+  --color-success-text: var(--green-800);
+
+  /* 신청 상태. 관리자 화면, Django admin, 메일이 모두 이 색을 쓴다. */
+  --color-status-received-bg: var(--blue-50);
+  --color-status-received-text: var(--blue-800);
+  --color-status-reviewing-bg: var(--amber-50);
+  --color-status-reviewing-text: var(--amber-900);
+  --color-status-completed-bg: var(--green-50);
+  --color-status-completed-text: var(--green-800);
+  --color-status-neutral-bg: var(--gray-100);
+  --color-status-neutral-text: var(--gray-700);
+
+  /* ---------- 글자 ---------- */
+
+  /* Pretendard를 못 불러와도 각 운영체제의 한글 글꼴로 보인다. */
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
+    "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+
+  --font-size-xs: 0.8125rem; /* 13px */
+  --font-size-sm: 0.875rem; /* 14px */
+  /* 16px. 입력 칸 글자가 이보다 작으면 iOS Safari가 포커스할 때 화면을 확대한다. */
+  --font-size-md: 1rem;
+  --font-size-lg: 1.125rem; /* 18px */
+  --font-size-xl: 1.375rem; /* 22px */
+  --font-size-2xl: 1.75rem; /* 28px */
+  --font-size-3xl: 2.25rem; /* 36px */
+  --font-size-4xl: 3rem; /* 48px. 넓은 화면의 첫 화면 제목에만 쓴다. */
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+
+  --line-height-tight: 1.3; /* 제목 */
+  /* 본문. 한글은 글자가 꽉 차 보여서 영문보다 줄 간격을 넓게 잡는다. */
+  --line-height-normal: 1.65;
+
+  /* ---------- 간격: 4px 단위 ---------- */
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+
+  /* ---------- 모양 ---------- */
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+
+  --shadow-sm: 0 1px 2px rgb(33 37 41 / 0.08);
+  --shadow-md: 0 4px 16px rgb(33 37 41 / 0.1);
+  --shadow-lg: 0 12px 32px rgb(33 37 41 / 0.16);
+
+  /* ---------- 크기 ---------- */
+
+  --container-max: 70rem; /* 1120px */
+  /* 폼처럼 한 줄이 길면 읽기 힘든 화면에 쓴다. */
+  --container-narrow: 40rem;
+  /* 44px. 손가락으로 누르는 요소의 최소 높이. */
+  --control-height: 2.75rem;
+  --control-height-sm: 2.25rem;
+  --control-height-lg: 3.25rem;
+
+  --duration-fast: 120ms;
+}

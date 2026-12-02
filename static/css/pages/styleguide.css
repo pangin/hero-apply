@@ -1,0 +1,71 @@
+/* 스타일가이드 화면에서만 쓰는 스타일. 예시를 감싸는 틀과 토큰 견본이다. */
+
+.example {
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+/* 실제 신청 폼과 같은 폭에서 필드가 어떻게 보이는지 확인한다. */
+.example__form {
+  max-width: var(--container-narrow);
+}
+
+code {
+  padding: 0.1em 0.35em;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-muted);
+  font-size: 0.9em;
+}
+
+.swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.swatch {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+}
+
+.swatch__color {
+  width: 100%;
+  height: 3.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.contrast-sample {
+  display: inline-block;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.scale-row {
+  display: grid;
+  grid-template-columns: 6rem 5rem 1fr;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.scale-row__bar {
+  height: var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+}
+
+.radius-sample {
+  display: grid;
+  place-items: center;
+  width: 6rem;
+  height: 4rem;
+  border: 2px solid var(--color-primary);
+  background: var(--color-primary-subtle);
+}

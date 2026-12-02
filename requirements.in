@@ -1,0 +1,20 @@
+# 직접 쓰는 패키지만 적는다. 이 파일을 고친 뒤 아래 명령으로 requirements.txt를 다시 만든다.
+#   uv pip compile requirements.in --universal --python-version 3.13 -o requirements.txt
+
+# 5.2는 장기 지원(LTS) 버전이다. 보안 패치는 받되 6.x로 넘어가지 않게 범위를 묶는다.
+Django>=5.2,<5.3
+django-environ
+psycopg[binary]
+whitenoise
+gunicorn
+# 교육 대표 이미지(ImageField)가 올린 파일이 실제 이미지인지 확인하는 데 쓴다.
+Pillow
+# API. 목록 필터는 django-filter, API 문서(OpenAPI)는 drf-spectacular가 만든다.
+djangorestframework
+django-filter
+drf-spectacular
+# 메일을 요청 처리와 분리해 보내고(worker), 매일 정해진 시각에 안내 메일을 보낸다(beat).
+# redis 옵션은 작업 대기열로 쓸 Redis 클라이언트를 함께 설치한다. 요청 횟수 제한의 캐시도 같은 Redis를 쓴다.
+celery[redis]
+# 신청 목록을 Google 스프레드시트로 내보낸다(선택 기능). 서비스 계정 인증에 쓰는 google-auth가 함께 설치된다.
+gspread

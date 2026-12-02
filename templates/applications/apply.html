@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}교육 신청{% endblock %}
+{% block description %}히어로스쿨 교육을 신청하는 페이지입니다.{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{% static 'css/pages/apply.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container container--narrow section stack stack--lg">
+  <header class="stack stack--sm">
+    <p class="eyebrow">교육 신청</p>
+    <h1>신청서 작성</h1>
+    <p class="text-muted">
+      신청서를 남기시면 연락 가능 날짜에 맞춰 안내해 드립니다.
+      <span class="field__required" aria-hidden="true">*</span> 표시는 꼭 입력해야 하는 항목입니다.
+    </p>
+  </header>
+
+  <noscript>
+    <div class="alert alert--error">
+      <p>이 신청서는 자바스크립트가 켜져 있어야 제출할 수 있습니다.</p>
+    </div>
+  </noscript>
+
+  {# 제출 결과에 따라 스크립트가 이 알림과 아래 두 영역(폼, 접수 완료)만 바꾼다. 페이지는 다시 불러오지 않는다. #}
+  {# novalidate: 브라우저의 기본 말풍선 대신, 스크립트가 같은 검사 결과를 각 칸 아래에 문장으로 적는다. #}
+  <div class="alert alert--error" id="form-error" role="alert" hidden></div>
+
+  <form class="stack stack--lg" id="apply-form" action="{% url 'application-list' %}" method="post" novalidate>
+    <div class="field" data-field="course">
+      <label class="field__label" for="course">
+        교육 <span class="field__required" aria-hidden="true">*</span><span class="visually-hidden">(필수)</span>
+      </label>
+      <select class="input" id="course" name="course" required aria-describedby="course-error">
+        <option value="">교육을 선택하세요</option>
+        {% for course in courses %}
+          <option value="{{ course.slug }}"{% if course.slug == selected_slug %} selected{% endif %}>{{ course.title }}</option>
+        {% endfor %}
+      </select>
+      <p class="field__error" id="course-error" hidden></p>
+    </div>
+
+    {% include "components/field.html" with name="name" label="이름" required=True autocomplete="name" maxlength=max_lengths.name %}
+    {% include "components/field.html" with name="email" label="이메일" type="email" required=True autocomplete="email" inputmode="email" hint="접수 확인과 안내를 이 주소로 보내 드립니다." %}
+
+    <fieldset class="fieldset stack">
+      <legend class="fieldset__legend">
+        주소 <span class="field__required" aria-hidden="true">*</span><span class="visually-hidden">(필수)</span>
+      </legend>
+
+      <div class="field" data-field="postal_code">
+        <label class="visually-hidden" for="postal_code">우편번호</label>
+        <div class="field-row">
+          <input class="input" type="text" id="postal_code" name="postal_code" placeholder="우편번호" inputmode="numeric" pattern="{{ postal_code_pattern }}" maxlength="{{ max_lengths.postal_code }}" autocomplete="postal-code" required aria-describedby="postal_code-hint postal_code-error">
+          <button class="btn btn--secondary" type="button" id="address-search" aria-controls="address-layer" aria-expanded="false">주소 검색</button>
+        </div>
+        <p class="field__hint" id="postal_code-hint">주소 검색을 누르거나 직접 입력해 주세요.</p>
+        <p class="field__error" id="postal_code-error" hidden></p>
+        {# 주소 검색 화면이 이 자리에 열린다. 새 창을 띄우지 않으므로 팝업 차단에 걸리지 않는다. #}
+        <div class="address-layer" id="address-layer" hidden></div>
+      </div>
+
+      <div class="field" data-field="address">
+        <label class="visually-hidden" for="address">주소</label>
+        <input class="input" type="text" id="address" name="address" placeholder="주소" maxlength="{{ max_lengths.address }}" autocomplete="address-line1" required aria-describedby="address-error">
+        <p class="field__error" id="address-error" hidden></p>
+      </div>
+
+      <div class="field" data-field="address_detail">
+        <label class="visually-hidden" for="address_detail">상세 주소 (선택)</label>
+        <input class="input" type="text" id="address_detail" name="address_detail" placeholder="상세 주소 (선택)" maxlength="{{ max_lengths.address_detail }}" autocomplete="address-line2" aria-describedby="address_detail-error">
+        <p class="field__error" id="address_detail-error" hidden></p>
+      </div>
+    </fieldset>
+
+    {% include "components/field.html" with name="contact_date" label="연락 가능 날짜" type="date" required=True min=today hint="이 날짜에 맞춰 안내 연락을 드립니다." %}
+
+    <div class="field" data-field="privacy_agreed">
+      <div class="notice stack stack--sm">
+        <p><strong>개인정보 수집·이용 안내</strong></p>
+        <ul class="notice__list">
+          <li>수집 항목: 이름, 이메일, 주소, 연락 가능 날짜</li>
+          <li>이용 목적: 교육 신청 접수와 안내</li>
+          <li>보유 기간: 신청 처리가 끝난 뒤 1년</li>
+        </ul>
+      </div>
+      <label class="check">
+        <input class="check__input" type="checkbox" id="privacy_agreed" name="privacy_agreed" required aria-describedby="privacy_agreed-error">
+        <span>
+          개인정보 수집·이용에 동의합니다.
+          <span class="field__required" aria-hidden="true">*</span><span class="visually-hidden">(필수)</span>
+        </span>
+      </label>
+      <p class="field__error" id="privacy_agreed-error" hidden></p>
+    </div>
+
+    <button class="btn btn--primary btn--lg btn--block" type="submit" id="apply-submit">신청하기</button>
+  </form>
+
+  {# 접수가 끝나면 폼 대신 이 영역을 보여 준다. #}
+  <section class="stack stack--lg" id="apply-done" aria-labelledby="apply-done-title" hidden>
+    <div class="alert alert--success">
+      <h2 class="alert__title" id="apply-done-title" tabindex="-1">신청이 접수되었습니다</h2>
+      <p>입력하신 이메일로 접수 확인 메일을 보내 드립니다. 연락 가능 날짜에 맞춰 다시 안내해 드리겠습니다.</p>
+    </div>
+    <dl class="summary">
+      <div>
+        <dt>접수 번호</dt>
+        <dd data-done="id"></dd>
+      </div>
+      <div>
+        <dt>교육</dt>
+        <dd data-done="course"></dd>
+      </div>
+      <div>
+        <dt>이름</dt>
+        <dd data-done="name"></dd>
+      </div>
+      <div>
+        <dt>연락 가능 날짜</dt>
+        <dd data-done="contact_date"></dd>
+      </div>
+    </dl>
+    <div>
+      <a class="btn btn--secondary" href="{% url 'home' %}">교육 소개로 돌아가기</a>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  {# 입력 검사에 쓰는 문장. 서버가 정한 것을 그대로 내려 주고 스크립트가 읽는다. #}
+  {{ form_messages|json_script:"apply-messages" }}
+  <script type="module" src="{% static 'js/apply.js' %}"></script>
+{% endblock %}

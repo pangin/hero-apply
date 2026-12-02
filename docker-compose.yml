@@ -1,0 +1,119 @@
+# 로컬 개발·시연용 구성이다. 여기 적힌 비밀 값은 개발 전용이며 운영에서는 쓰지 않는다.
+#
+#   web     Django 개발 서버            http://localhost:8000
+#   worker  메일을 보내는 Celery worker
+#   beat    매일 09:00에 안내 메일 작업을 대기열에 넣는 Celery beat
+#   db      PostgreSQL
+#   redis   작업 대기열, 요청 횟수 제한의 캐시
+#   mailpit 보낸 메일을 실제로 내보내지 않고 모아서 보여 주는 화면  http://localhost:8025
+
+# web, worker, beat는 같은 이미지와 같은 설정으로 뜨고 실행하는 명령만 다르다.
+x-app: &app
+  image: hero-apply-app
+  build:
+    context: .
+    args:
+      REQUIREMENTS: requirements-dev.txt
+  environment:
+    DEBUG: "true"
+    SECRET_KEY: django-insecure-dev-only-not-for-production
+    ALLOWED_HOSTS: localhost,127.0.0.1
+    DATABASE_URL: postgres://apply:apply@db:5432/apply
+    REDIS_URL: redis://redis:6379/0
+    # 메일은 mailpit으로만 간다. 이 구성으로는 바깥으로 메일이 나가지 않는다.
+    EMAIL_URL: smtp://mailpit:1025
+    # 개발용 관리자 계정. /admin/ 과 /manage/ 에 이 값으로 로그인한다.
+    DJANGO_SUPERUSER_USERNAME: admin
+    DJANGO_SUPERUSER_PASSWORD: hero-apply-dev
+    DJANGO_SUPERUSER_EMAIL: admin@example.com
+  # 선택 기능의 값을 넣을 때만 .env를 만든다. 없어도 실행된다.
+  env_file:
+    - path: .env
+      required: false
+  volumes:
+    # 소스를 고치면 컨테이너를 다시 빌드하지 않아도 바로 반영된다.
+    - .:/app
+    # 이미지를 만들 때 모아 둔 정적 파일 폴더가 위의 소스 마운트에 가려지지 않게 한다.
+    - /app/staticfiles
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: apply
+      POSTGRES_USER: apply
+      POSTGRES_PASSWORD: apply
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U apply -d apply"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      # 처음 실행할 때는 DB 파일을 새로 만드느라 오래 걸릴 수 있다. 디스크가 느린 PC에서는
+      # 몇 분이 걸리기도 해서, 그동안의 실패는 세지 않는다. 준비되면 바로 다음 단계로 넘어가므로
+      # 빠른 PC에서는 기다리는 시간이 늘지 않는다.
+      start_period: 300s
+
+  redis:
+    image: redis:8-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.34
+    ports:
+      # 받은 메일을 보는 화면. 메일을 받는 포트(1025)는 컨테이너끼리만 쓴다.
+      - "8025:8025"
+
+  web:
+    <<: *app
+    # 처음 실행해도 바로 둘러볼 수 있게 마이그레이션, 예시 데이터, 개발용 관리자 계정을 먼저 준비한다.
+    # 예시 데이터는 이미 있으면 건너뛴다. 관리자 계정은 이미 있으면 만들기에 실패하므로,
+    # 다시 띄울 때마다 오류가 찍히지 않게 그 실패는 조용히 넘어간다.
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py seed_courses &&
+             python manage.py seed_sample_applications &&
+             (python manage.py createsuperuser --noinput 2>/dev/null || true) &&
+             python manage.py runserver 0.0.0.0:8000"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # 운영에서 로드밸런서가 보는 것과 같은 주소로 상태를 확인한다.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz/', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      # 처음 실행할 때는 서버가 뜨기 전에 마이그레이션과 예시 데이터 준비를 먼저 한다.
+      start_period: 180s
+
+  worker:
+    <<: *app
+    # 코드를 고친 뒤에는 worker를 다시 시작해야 반영된다(docker compose restart worker).
+    command: celery -A config worker --loglevel=info --concurrency=2
+    depends_on:
+      # 테이블이 만들어진 뒤에 시작한다. 마이그레이션은 web이 한다.
+      web:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  beat:
+    <<: *app
+    # 다음 실행 시각을 기록하는 파일은 소스 폴더가 아닌 곳에 둔다.
+    command: celery -A config beat --loglevel=info --schedule /tmp/celerybeat-schedule
+    depends_on:
+      redis:
+        condition: service_healthy
+
+volumes:
+  db-data:

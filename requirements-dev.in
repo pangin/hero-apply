@@ -1,0 +1,10 @@
+# 개발·테스트·CI에서만 쓰는 패키지. 운영 이미지에는 들어가지 않는다.
+#   uv pip compile requirements-dev.in --universal --python-version 3.13 -o requirements-dev.txt
+
+-r requirements.in
+# 운영과 같은 버전으로 테스트하도록 requirements.txt의 버전을 그대로 따른다.
+-c requirements.txt
+
+pytest
+pytest-django
+ruff

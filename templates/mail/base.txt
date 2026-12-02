@@ -1,0 +1,17 @@
+{% comment %}
+글자만 있는 본문. HTML이 아니므로 자동 이스케이프를 끈다. 켜 두면 이름의 &가 &amp;로 찍혀 나간다.
+{% endcomment %}{% autoescape off %}{{ application.name }} 님, 안녕하세요.
+
+{% block lead %}{% endblock %}
+
+- 접수 번호: {{ application.pk }}
+- 교육: {{ course.title }}
+- 연락 가능 날짜: {{ contact_day }}
+- 처리 상태: {{ application.get_status_display }}
+
+{% block closing %}{% endblock %}
+
+--
+이 메일은 발신 전용입니다.
+어썸스쿨 사전 과제로 만든 데모에서 보낸 메일이며, 히어로스쿨이 운영하는 실제 서비스가 아닙니다.
+{% endautoescape %}

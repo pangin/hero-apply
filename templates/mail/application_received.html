@@ -1,0 +1,45 @@
+{% extends "mail/base.html" %}
+
+{% block eyebrow %}신청 접수{% endblock %}
+
+{% block heading %}신청이 접수되었습니다{% endblock %}
+
+{% block lead %}{{ application.name }} 님, <strong>{{ course.title }}</strong> 교육 신청이 접수되었습니다.{% endblock %}
+
+{% block details %}
+          {# 앞으로의 진행: 화면의 커리큘럼 타임라인과 같은 모양. 끝난 단계는 번호를 채워서 보여 준다. #}
+          <tr>
+            <td style="padding:24px 32px 32px;">
+              <p style="margin:0 0 16px; font-size:18px; font-weight:700;">앞으로의 진행</p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td valign="top" style="width:44px; padding-bottom:16px;">
+                    <span style="display:inline-block; width:32px; height:32px; border-radius:999px; background:{{ theme.primary }}; font-weight:700; line-height:32px; text-align:center; color:{{ theme.on_primary }};">1</span>
+                  </td>
+                  <td valign="top" style="padding-bottom:16px;">
+                    <strong>신청 접수</strong><br>
+                    <span style="font-size:14px; color:{{ theme.muted }};">접수가 끝났습니다.</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td valign="top" style="width:44px; padding-bottom:16px;">
+                    <span style="display:inline-block; width:32px; height:32px; border-radius:999px; background:{{ theme.primary_subtle }}; font-weight:700; line-height:32px; text-align:center; color:{{ theme.primary_text }};">2</span>
+                  </td>
+                  <td valign="top" style="padding-bottom:16px;">
+                    <strong>신청 내용 확인</strong><br>
+                    <span style="font-size:14px; color:{{ theme.muted }};">담당자가 신청 내용을 확인합니다.</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td valign="top" style="width:44px;">
+                    <span style="display:inline-block; width:32px; height:32px; border-radius:999px; background:{{ theme.primary_subtle }}; font-weight:700; line-height:32px; text-align:center; color:{{ theme.primary_text }};">3</span>
+                  </td>
+                  <td valign="top">
+                    <strong>안내 연락</strong><br>
+                    <span style="font-size:14px; color:{{ theme.muted }};">{{ contact_day }}에 맞춰 이메일로 연락드립니다.</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+{% endblock %}

@@ -1,0 +1,41 @@
+/*
+ * 상태 뱃지. 신청 상태값을 소문자로 바꾼 것이 그대로 클래스 이름이 된다.
+ *   RECEIVED → badge--received(접수), REVIEWING → badge--reviewing(확인중), COMPLETED → badge--completed(완료)
+ * 색만으로 상태를 구분하지 않도록 반드시 상태 이름을 글자로 함께 쓴다.
+ */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.125rem var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-status-neutral-bg);
+  color: var(--color-status-neutral-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.badge::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.badge--received {
+  background: var(--color-status-received-bg);
+  color: var(--color-status-received-text);
+}
+
+.badge--reviewing {
+  background: var(--color-status-reviewing-bg);
+  color: var(--color-status-reviewing-text);
+}
+
+.badge--completed {
+  background: var(--color-status-completed-bg);
+  color: var(--color-status-completed-text);
+}

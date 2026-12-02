@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{% if course %}{{ course.title }}{% else %}교육 소개{% endif %}{% endblock %}
+{% block description %}{% if course %}{{ course.tagline }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{% static 'css/pages/landing.css' %}">
+{% endblock %}
+
+{% block content %}
+{% if course %}
+  <section class="hero">
+    <div class="container hero__inner">
+      <div class="stack">
+        <p class="eyebrow">{{ course.get_format_display }}</p>
+        <h1 class="hero__title">{{ course.title }}</h1>
+        <p class="hero__tagline">{{ course.tagline }}</p>
+        <dl class="hero__facts">
+          <div>
+            <dt>대상</dt>
+            <dd>{{ course.target }}</dd>
+          </div>
+          <div>
+            <dt>수업 시간</dt>
+            <dd>{{ course.duration_text }}</dd>
+          </div>
+        </dl>
+        <div class="cluster">
+          <a class="btn btn--primary btn--lg" href="{% url 'apply' %}?course={{ course.slug }}">이 교육 신청하기</a>
+          <a class="btn btn--secondary btn--lg" href="#curriculum">커리큘럼 보기</a>
+        </div>
+      </div>
+      {# 크기를 적어 두면 이미지가 뜨기 전에도 자리가 잡혀 아래 내용이 밀리지 않는다. #}
+      <img class="hero__image" src="{{ course.image.url }}" alt="{{ course.title }} 대표 이미지" width="1200" height="675">
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="about-title">
+    <div class="container container--narrow stack">
+      <h2 id="about-title">교육 소개</h2>
+      <p class="text-lg">{{ course.description }}</p>
+    </div>
+  </section>
+
+  <section class="section section--subtle" id="curriculum" aria-labelledby="curriculum-title">
+    <div class="container container--narrow stack stack--lg">
+      <header class="stack stack--sm">
+        <h2 id="curriculum-title">커리큘럼</h2>
+        <p class="text-muted">{{ course.duration_text }}</p>
+      </header>
+      <ol class="timeline" role="list">
+        {% for item in curriculum_items %}
+          <li class="timeline__item">
+            <span class="timeline__marker" aria-hidden="true">{{ item.order }}</span>
+            <div class="timeline__content">
+              <h3 class="timeline__title"><span class="visually-hidden">{{ item.order }}번째, </span>{{ item.title }}</h3>
+              {% if item.description %}<p class="text-muted">{{ item.description }}</p>{% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ol>
+    </div>
+  </section>
+
+  {% if other_courses %}
+    <section class="section" aria-labelledby="others-title">
+      <div class="container stack stack--lg">
+        <h2 id="others-title">다른 교육</h2>
+        <div class="grid">
+          {% for other in other_courses %}
+            <a class="card" href="{% url 'course-landing' other.slug %}">
+              {# 바로 아래에 교육명이 글자로 있으므로 이미지 설명은 비워 둔다. #}
+              <img class="card__media" src="{{ other.image.url }}" alt="" width="1200" height="675" loading="lazy">
+              <div class="card__body">
+                <p class="eyebrow">{{ other.get_format_display }}</p>
+                <h3 class="card__title">{{ other.title }}</h3>
+                <p class="text-muted">{{ other.tagline }}</p>
+              </div>
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="section cta-band" aria-labelledby="cta-title">
+    <div class="container cta-band__inner">
+      <div class="stack stack--sm">
+        <h2 id="cta-title">{{ course.title }}, 우리 학교에서 진행해 보세요</h2>
+        <p>신청서를 남기시면 연락 가능 날짜에 맞춰 안내해 드립니다.</p>
+      </div>
+      <a class="btn btn--lg cta-band__button" href="{% url 'apply' %}?course={{ course.slug }}">교육 신청하기</a>
+    </div>
+  </section>
+{% else %}
+  <section class="section">
+    <div class="container container--narrow stack">
+      <h1>교육을 준비하고 있습니다</h1>
+      <p class="text-muted">아직 공개된 교육이 없습니다. 곧 소개해 드리겠습니다.</p>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}
