@@ -259,7 +259,7 @@ class TestSendingReminders:
     @pytest.mark.django_db(transaction=True)
     def test_application_being_handled_by_another_run_is_skipped(self, make_application, today):
         # beat의 실행과 손으로 돌린 명령이 겹친 상황. 다른 실행이 붙잡고 있는 신청은 기다리지
-        # 않고 건너뛴다. 기다렸다가 처리하면 같은 메일이 두 번 나간다.
+        # 않고 건너뛴다. 중복 발송은 잠금과 미발송 조건이 막고, 건너뛰기는 기다리는 시간을 없앤다.
         application = make_application(contact_date=today)
         row_is_held = threading.Event()
         may_let_go = threading.Event()
