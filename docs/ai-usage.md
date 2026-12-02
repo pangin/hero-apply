@@ -75,8 +75,8 @@ AI의 제안이나 구현을 그대로 수용하지 않은 경우입니다.
 | 6 | 화면: 관리자 전용 신청 관리 화면 | [#6](https://github.com/pangin/hero-apply/pull/6) |
 | 7 | 메일: 접수 확인 메일과 연락 안내 메일 | [#7](https://github.com/pangin/hero-apply/pull/7) |
 | 8 | 내보내기: Google 스프레드시트로 신청 목록 내보내기 | [#8](https://github.com/pangin/hero-apply/pull/8) |
-| 9 | 문서: README, 설계 문서, 연동·배포 가이드 | 문서 PR |
-| 10 | 릴리스: 최종 검증, `main` 병합, `v1.0.0` 태그 | 릴리스 PR |
+| 9 | 문서: README, 설계 문서, 연동·배포 가이드 | [#10](https://github.com/pangin/hero-apply/pull/10) |
+| 10 | 릴리스: 최종 검증, `main` 병합, `v1.0.0` 태그 | [#11](https://github.com/pangin/hero-apply/pull/11) |
 
 8단계를 마친 뒤 저장소를 새로 내려받아 실행해 보다가 발견한 문제는 별도 PR([#9](https://github.com/pangin/hero-apply/pull/9))로 수정했습니다.
 
